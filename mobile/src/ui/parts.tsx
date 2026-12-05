@@ -1,0 +1,108 @@
+/** Pieces every look uses: video, hold-to-talk, the voice buttons. */
+import * as Haptics from "expo-haptics";
+import type { ReactNode } from "react";
+import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { type MediaStream, RTCView } from "react-native-webrtc";
+
+import type { Voice } from "../../../src/core/Protocol";
+import type { ViewerActions, ViewerState } from "../../../src/core/Viewer";
+
+export interface ThemeProps {
+  readonly state: ViewerState;
+  readonly actions: ViewerActions;
+  readonly now: number;
+  readonly openSettings: (tab?: "voices" | "look") => void;
+}
+
+/** The global MediaStream the core holds is react-native-webrtc's. */
+const urlOf = (stream: unknown) => (stream as MediaStream).toURL();
+
+export const Video = ({ stream, mirror, style }: { stream: unknown; mirror?: boolean; style?: StyleProp<ViewStyle> }) =>
+  stream ? (
+    <RTCView streamURL={urlOf(stream)} objectFit="cover" mirror={mirror} style={[StyleSheet.absoluteFill, style]} zOrder={0} />
+  ) : null;
+
+/** Your own camera, small, in the corner of the picture. */
+export const SelfView = ({ stream, style }: { stream: unknown; style?: StyleProp<ViewStyle> }) =>
+  stream ? (
+    <View style={[styles.self, style]}>
+      <RTCView streamURL={urlOf(stream)} objectFit="cover" mirror style={StyleSheet.absoluteFill} zOrder={1} />
+    </View>
+  ) : null;
+
+/** Press and hold to talk; let go to stop. */
+export const TalkButton = ({
+  state,
+  actions,
+  style,
+  children,
+}: {
+  state: ViewerState;
+  actions: ViewerActions;
+  style: (talking: boolean) => StyleProp<ViewStyle>;
+  children: (talking: boolean) => ReactNode;
+}) => (
+  <Pressable
+    disabled={!state.stationOnline}
+    onPressIn={() => {
+      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+      actions.talkStart();
+    }}
+    onPressOut={actions.talkStop}
+    style={[style(state.talking), !state.stationOnline && styles.disabled]}
+    accessibilityRole="button"
+    accessibilityLabel="Gedrückt halten und mit Gypsy reden"
+  >
+    {children(state.talking)}
+  </Pressable>
+);
+
+export const VoiceButtons = ({
+  state,
+  actions,
+  style,
+  render,
+  onAdd,
+  add,
+}: {
+  state: ViewerState;
+  actions: ViewerActions;
+  style?: StyleProp<ViewStyle>;
+  render: (voice: Voice, index: number, playing: boolean) => ReactNode;
+  onAdd: () => void;
+  add: ReactNode;
+}) => (
+  <View style={[styles.wrap, style]}>
+    {state.voices.map((voice, i) => (
+      <Pressable
+        key={voice.id}
+        disabled={!state.stationOnline}
+        style={!state.stationOnline && styles.disabled}
+        onPress={() => {
+          void Haptics.selectionAsync();
+          actions.playVoice(voice.id);
+        }}
+      >
+        {render(voice, i, state.playing?.voiceId === voice.id)}
+      </Pressable>
+    ))}
+    <Pressable onPress={onAdd}>{add}</Pressable>
+  </View>
+);
+
+const styles = StyleSheet.create({
+  self: {
+    position: "absolute",
+    right: 8,
+    bottom: 8,
+    width: "24%",
+    aspectRatio: 3 / 4,
+    borderRadius: 12,
+    overflow: "hidden",
+    borderWidth: 2,
+    borderColor: "#fff",
+    backgroundColor: "#000",
+  },
+  wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  disabled: { opacity: 0.5 },
+});

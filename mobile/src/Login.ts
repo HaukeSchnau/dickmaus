@@ -4,8 +4,9 @@
  */
 import * as SecureStore from "expo-secure-store";
 
-export const origin = "https://dickmaus.schnau.dev";
-export const socketUrl = "wss://dickmaus.schnau.dev/ws";
+/** The server; EXPO_PUBLIC_DICKMAUS_ORIGIN points a development build at another one. */
+export const origin = process.env.EXPO_PUBLIC_DICKMAUS_ORIGIN ?? "https://dickmaus.schnau.dev";
+export const socketUrl = `${origin.replace(/^http/, "ws")}/ws`;
 
 const storeKey = "dickmaus.token";
 
@@ -59,5 +60,5 @@ export const socketFor = (login: Login): string =>
 
 /** Headers for the server's HTTP API (voice clips and the like). */
 export const headersFor = (login: Login): Record<string, string> => ({
-  Authorization: `Dickmaus ${login.token}`,
+  Authorization: `Dickmaus ${encodeURIComponent(login.token)}`,
 });
