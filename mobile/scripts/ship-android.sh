@@ -5,8 +5,8 @@
 #   PLAY_STATUS=draft mobile/scripts/ship-android.sh  # leave the release as a draft
 #
 # The steps match Calder's `Expo.playInternal` (@calder-ci/std): a fresh versionCode, `expo prebuild`,
-# a release bundle signed with the Play upload key, `gplay release --track internal`. It runs on the
-# Mac with the Android SDK (ANDROID_HOME, JAVA_HOME). The upload key and the Play service account stay
+# a release bundle signed with the Play upload key, `gplay release --track internal`. It runs wherever
+# the Android SDK is (ANDROID_HOME, JAVA_HOME); prefer the Linux emulator host over the Apple build Mac. The upload key and the Play service account stay
 # with the host that keeps the store credentials; the private config (see ship-ios.sh) fetches the key
 # just in time and runs gplay there.
 set -euo pipefail
@@ -60,7 +60,10 @@ GRADLE
 
 log=android/build-release.log
 echo "building the bundle (log: mobile/$log)"
-(cd android && builder-control run --timeout 3600 -- ./gradlew --no-daemon --console=plain \
+# On the Mac that builds Apple apps, builder-control admits Gradle beside its other builds; a Linux host
+# with the SDK (the one that runs the Android emulators) builds directly and keeps that Mac free.
+slot() { if command -v builder-control >/dev/null; then builder-control run --timeout 3600 -- "$@"; else "$@"; fi; }
+(cd android && slot ./gradlew --no-daemon --console=plain \
   --init-script "$work/sdk.gradle" :app:bundleRelease) >"$log" 2>&1 ||
   { tail -60 "$log" >&2; exit 1; }
 
