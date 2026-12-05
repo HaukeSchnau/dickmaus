@@ -15,8 +15,14 @@ import {
 import { type Link, Signal } from "./Signal.ts";
 
 export interface StationMedia {
-  /** Camera and microphone, already running. */
-  readonly stream: MediaStream;
+  /**
+   * Camera and microphone. Empty while they're unavailable, as on a laptop with its lid closed;
+   * the station then still plays voices.
+   */
+  readonly stream: () => MediaStream;
+  readonly hasCamera: () => boolean;
+  /** Called when the camera comes or goes. */
+  readonly onChange: (listener: () => void) => void;
   /** Motion since the last call, brightness and loudness, each 0 to 1. */
   readonly sample: () => { motion: number; brightness: number; sound: number };
   /** Plays a viewer's voice; returns a function that stops it. */
@@ -104,7 +110,13 @@ export const StationLive = Layer.effect(
       const pc = new RTCPeerConnection({ iceServers: iceServers as RTCIceServer[] });
       const entry: PeerEntry = { pc, stopVoice: null, video: null, pending: [] };
       peers.set(id, entry);
-      for (const track of media.stream.getTracks()) pc.addTrack(track, media.stream);
+      // Always one audio and one video slot each way, with or without a camera here, so a phone can
+      // talk and show its face even while the lid is closed.
+      const local = media.stream();
+      for (const kind of ["audio", "video"] as const) {
+        const track = kind === "audio" ? local.getAudioTracks()[0] : local.getVideoTracks()[0];
+        pc.addTransceiver(track ?? kind, { direction: "sendrecv", streams: [local] });
+      }
       pc.ontrack = (event) => {
         if (event.track.kind === "video") {
           entry.video = new MediaStream([event.track]);
@@ -112,7 +124,7 @@ export const StationLive = Layer.effect(
           return;
         }
         entry.stopVoice?.();
-        entry.stopVoice = media.playVoiceStream(event.streams[0] ?? new MediaStream([event.track]));
+        entry.stopVoice = media.playVoiceStream(new MediaStream([event.track]));
       };
       pc.onicecandidate = (event) => {
         send({ _tag: "signal", to: id, data: { candidate: event.candidate?.toJSON() ?? null } });
@@ -207,6 +219,12 @@ export const StationLive = Layer.effect(
       Effect.sync(() => [...peers.keys()].forEach((id) => drop(id))),
     );
 
+    // When the lid opens or closes, every phone gets a fresh connection with the new tracks.
+    media.onChange(() => {
+      for (const id of peers.keys())
+        offerTo(id).catch((error) => console.error("re-offer failed", error));
+    });
+
     // Twice a second: how much moved, how loud, how dark. Report every 2 s, or at once when the
     // mood changes.
     const tracker = makeTracker(Date.now());
@@ -218,7 +236,10 @@ export const StationLive = Layer.effect(
           Effect.andThen(
             Effect.sync(() => {
               const sample = media.sample();
-              const status = tracker.push({ ...sample, at: Date.now() });
+              const status = {
+                ...tracker.push({ ...sample, at: Date.now() }),
+                camera: media.hasCamera(),
+              };
               update((s) => ({ ...s, status }));
               if (status.at - lastSent > 2_000 || status.mood !== lastMood) {
                 lastSent = status.at;

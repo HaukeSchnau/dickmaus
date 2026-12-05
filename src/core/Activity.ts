@@ -15,7 +15,7 @@ export interface Sample {
 }
 
 export interface Tracker {
-  readonly push: (sample: Sample) => StationStatus;
+  readonly push: (sample: Sample) => Omit<StationStatus, "camera">;
 }
 
 const minutes = (n: number) => n * 60_000;

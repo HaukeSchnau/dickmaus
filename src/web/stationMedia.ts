@@ -1,23 +1,32 @@
-/** The browser side of the station: camera, microphone, speakers and the frame sampler. */
+/**
+ * The browser side of the station: camera, microphone, speakers and the frame sampler. Without a
+ * camera (a laptop with its lid closed) it keeps going with an empty stream, asks again every
+ * 20 seconds, and switches the picture on once the lid opens.
+ */
 import type { StationMedia } from "../core/Station.ts";
 import { voiceUrl } from "./api.ts";
 
 const W = 64;
 const H = 48;
 
+const constraints: MediaStreamConstraints = {
+  video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } },
+  // Echo cancellation keeps your own voice from coming back to you through the dog's microphone.
+  audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true },
+};
+
 export const openStationMedia = async (): Promise<StationMedia> => {
-  const stream = await navigator.mediaDevices.getUserMedia({
-    video: { width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } },
-    // Echo cancellation keeps your own voice from coming back to you through Gypsy's microphone.
-    audio: { echoCancellation: true, noiseSuppression: false, autoGainControl: true },
-  });
+  let stream = new MediaStream();
+  let camera = false;
+  const listeners: Array<() => void> = [];
+
+  const audio = new AudioContext();
+  const resume = () => (audio.state === "suspended" ? audio.resume() : Promise.resolve());
 
   // Frames: a 64 × 48 grey copy twice a second is enough to see her move.
   const video = document.createElement("video");
   video.muted = true;
   video.playsInline = true;
-  video.srcObject = stream;
-  await video.play();
   const canvas = document.createElement("canvas");
   canvas.width = W;
   canvas.height = H;
@@ -25,13 +34,11 @@ export const openStationMedia = async (): Promise<StationMedia> => {
   let previous: Uint8ClampedArray | null = null;
 
   // Loudness: the loudest 100 ms since the last sample.
-  const audio = new AudioContext();
-  const analyser = audio.createAnalyser();
-  analyser.fftSize = 1024;
-  audio.createMediaStreamSource(stream).connect(analyser);
-  const buffer = new Float32Array(analyser.fftSize);
+  let analyser: AnalyserNode | null = null;
+  const buffer = new Float32Array(1024);
   let peak = 0;
   setInterval(() => {
+    if (!analyser) return;
     analyser.getFloatTimeDomainData(buffer);
     let sum = 0;
     for (const v of buffer) sum += v * v;
@@ -41,7 +48,50 @@ export const openStationMedia = async (): Promise<StationMedia> => {
     peak = Math.max(peak, level);
   }, 100);
 
+  const use = async (next: MediaStream) => {
+    stream = next;
+    camera = next.getVideoTracks().length > 0;
+    video.srcObject = next;
+    if (camera) await video.play().catch(() => {});
+    previous = null;
+    analyser = null;
+    if (next.getAudioTracks().length > 0) {
+      analyser = audio.createAnalyser();
+      analyser.fftSize = buffer.length;
+      audio.createMediaStreamSource(next).connect(analyser);
+    }
+    for (const track of next.getTracks())
+      track.addEventListener("ended", () => {
+        if (stream === next) void lost();
+      });
+    for (const listener of listeners) listener();
+  };
+
+  const lost = async () => {
+    console.warn("camera or microphone went away");
+    for (const track of stream.getTracks()) track.stop();
+    await use(new MediaStream());
+  };
+
+  const tryOpen = async () => {
+    try {
+      await use(await navigator.mediaDevices.getUserMedia(constraints));
+    } catch (error) {
+      console.warn("no camera yet", error);
+    }
+  };
+
+  await tryOpen();
+  setInterval(() => {
+    if (!camera) void tryOpen();
+  }, 20_000);
+
   const sample = () => {
+    if (!camera) {
+      const sound = peak;
+      peak = 0;
+      return { motion: 0, brightness: 0, sound };
+    }
     ctx.drawImage(video, 0, 0, W, H);
     const { data } = ctx.getImageData(0, 0, W, H);
     const grey = new Uint8ClampedArray(W * H);
@@ -59,8 +109,6 @@ export const openStationMedia = async (): Promise<StationMedia> => {
     peak = 0;
     return { motion: changed / grey.length, brightness: brightness / grey.length / 255, sound };
   };
-
-  const resume = () => (audio.state === "suspended" ? audio.resume() : Promise.resolve());
 
   /** Remote WebRTC audio only plays in Chrome when it's attached to a media element. */
   const playVoiceStream = (voice: MediaStream) => {
@@ -105,5 +153,13 @@ export const openStationMedia = async (): Promise<StationMedia> => {
       el.play().catch(reject);
     });
 
-  return { stream, sample, playVoiceStream, chime, playClip };
+  return {
+    stream: () => stream,
+    hasCamera: () => camera,
+    onChange: (listener) => void listeners.push(listener),
+    sample,
+    playVoiceStream,
+    chime,
+    playClip,
+  };
 };

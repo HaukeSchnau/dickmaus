@@ -6,6 +6,7 @@ import {
   moodEmoji,
   moodLine,
   offlineLine,
+  hasPicture,
 } from "../../core/Copy.ts";
 import { LiveVideo, TalkButton, type ThemeProps, VoiceButtons } from "../parts.tsx";
 import "./fell.css";
@@ -54,7 +55,7 @@ const Gauge = ({ value }: { value: number }) => {
 };
 
 export const Fell = ({ state, actions, now, openSettings }: ThemeProps) => {
-  const live = state.video === "live" && state.stream;
+  const live = hasPicture(state);
   const level = barometer(state.status);
   const company = companyLine(state);
 

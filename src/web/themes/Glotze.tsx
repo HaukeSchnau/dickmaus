@@ -1,5 +1,5 @@
 /** Look B, Gypsy-Glotze: an old wooden telly with teletext; the voice buttons are the remote's colour keys. */
-import { barometer, companyLine, moodLine, offlineLine } from "../../core/Copy.ts";
+import { barometer, companyLine, moodLine, offlineLine, hasPicture } from "../../core/Copy.ts";
 import { LiveVideo, TalkButton, type ThemeProps, VoiceButtons } from "../parts.tsx";
 import "./glotze.css";
 
@@ -18,7 +18,7 @@ const blocks = (value: number, width = 14) => {
 };
 
 export const Glotze = ({ state, actions, now, openSettings }: ThemeProps) => {
-  const live = state.video === "live" && state.stream;
+  const live = hasPicture(state);
   const level = barometer(state.status);
   const company = companyLine(state);
 

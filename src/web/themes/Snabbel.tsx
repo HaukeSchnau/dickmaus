@@ -8,6 +8,7 @@ import {
   moodEmoji,
   moodLine,
   offlineLine,
+  hasPicture,
 } from "../../core/Copy.ts";
 import { gypsySvg, leopard } from "../art/gypsy.ts";
 import { LiveVideo, TalkButton, type ThemeProps, VoiceButtons } from "../parts.tsx";
@@ -16,7 +17,7 @@ import "./snabbel.css";
 export const Snabbel = ({ state, actions, now, openSettings }: ThemeProps) => {
   const [wag, setWag] = useState(0);
   const gypsy = useMemo(() => gypsySvg("sn"), []);
-  const live = state.video === "live" && state.stream;
+  const live = hasPicture(state);
   const level = barometer(state.status);
   const company = companyLine(state);
 

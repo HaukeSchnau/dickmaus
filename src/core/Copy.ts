@@ -16,7 +16,7 @@ export const themes: ReadonlyArray<{ id: ThemeId; name: string; blurb: string }>
 
 /** Barometer position, 0 to 1. Square root so that a little movement already shows. */
 export const barometer = (status: StationStatus | null): number =>
-  status ? Math.min(1, Math.sqrt(Math.max(0, status.activity)) * 1.15) : 0;
+  status?.camera ? Math.min(1, Math.sqrt(Math.max(0, status.activity)) * 1.15) : 0;
 
 export const moodEmoji: Record<Mood, string> = {
   sleeping: "💤",
@@ -56,6 +56,12 @@ const moodLines: Record<ThemeId, Record<Mood, string>> = {
 
 export const moodLine = (theme: ThemeId, status: StationStatus | null, now: number): string => {
   if (!status) return theme === "glotze" ? "WARTE AUF SIGNAL" : "Mal gucken, was sie macht …";
+  if (!status.camera)
+    return theme === "glotze"
+      ? "NUR TON: SIE HOERT EUCH"
+      : theme === "fell"
+        ? "Kein Bild, aber sie hört dich"
+        : "kein Bild, aber sie hört dich";
   const line = moodLines[theme][status.mood];
   const since = sinceText(status.moodSince, now);
   const text = status.mood === "noisy" || status.mood === "zoomies" ? line : `${line} ${since}`;
@@ -74,10 +80,20 @@ export const barometerWord = (value: number): string =>
         ? "Schabernack!"
         : "Arschkram-Alarm!";
 
+/** Whether there's a picture to show. */
+export const hasPicture = (state: ViewerState): boolean =>
+  state.video === "live" && !!state.stream && state.status?.camera !== false;
+
 /** One line about the connection when there's no picture. */
 export const offlineLine = (state: ViewerState, theme: ThemeId): string => {
   if (state.link !== "open")
     return theme === "glotze" ? "KEIN EMPFANG" : "Keine Verbindung zum Server …";
+  if (state.stationOnline && state.status && !state.status.camera)
+    return theme === "glotze"
+      ? "LAPTOP ZUGEKLAPPT. KEIN BILD, ABER TON GEHT."
+      : theme === "fell"
+        ? "Der Laptop ist zugeklappt. Kein Bild, aber reden geht."
+        : "Laptop zugeklappt: kein Bild, aber sie hört dich.";
   if (!state.stationOnline)
     return theme === "glotze"
       ? "SENDESCHLUSS. DER LAPTOP SCHLAEFT."

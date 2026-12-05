@@ -28,6 +28,8 @@ export const StationStatus = Schema.Struct({
   moodSince: Schema.Number,
   /** Whether the picture is too dark to see much. */
   dark: Schema.Boolean,
+  /** Whether the station has a camera right now (not with the laptop's lid closed). */
+  camera: Schema.Boolean,
   at: Schema.Number,
 });
 export type StationStatus = typeof StationStatus.Type;

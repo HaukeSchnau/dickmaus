@@ -116,7 +116,8 @@ const Root = () => {
     setPhase("starting");
     try {
       const media = await openStationMedia();
-      setPreview(media.stream);
+      setPreview(media.stream());
+      media.onChange(() => setPreview(media.stream()));
       const runtime = ManagedRuntime.make(
         StationLive.pipe(
           Layer.provide(Layer.succeed(StationMediaTag, media)),
