@@ -1,10 +1,11 @@
 /** Pieces every look uses: video, hold-to-talk, the voice buttons. */
 import * as Haptics from "expo-haptics";
 import type { ReactNode } from "react";
-import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
 import { type MediaStream, RTCView } from "react-native-webrtc";
 
 import type { Voice } from "../../../src/core/Protocol";
+import { Icon } from "./Icon";
 import type { ViewerActions, ViewerState } from "../../../src/core/Viewer";
 
 export interface ThemeProps {
@@ -46,7 +47,7 @@ export const Video = ({
 /** The Rückblick button beside the fullscreen one; there even without a live picture. */
 export const ReplayButton = ({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) => (
   <Pressable style={[styles.fsButton, { left: 58 }, style]} onPress={onPress} hitSlop={8} accessibilityLabel="Rückblick">
-    <Text style={styles.fsButtonText}>⏪</Text>
+    <Icon name="history" size={20} />
   </Pressable>
 );
 
@@ -55,7 +56,7 @@ export const FullscreenTap = ({ onPress, buttonStyle }: { onPress: () => void; b
   <>
     <Pressable style={StyleSheet.absoluteFill} onPress={onPress} accessibilityLabel="Vollbild" />
     <Pressable style={[styles.fsButton, buttonStyle]} onPress={onPress} hitSlop={8} accessibilityLabel="Vollbild">
-      <Text style={styles.fsButtonText}>⛶</Text>
+      <Icon name="expand" size={20} />
     </Pressable>
   </>
 );
@@ -157,5 +158,4 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  fsButtonText: { color: "#fff", fontSize: 20 },
 });

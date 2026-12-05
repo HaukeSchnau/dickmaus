@@ -5,6 +5,7 @@ import * as Haptics from "expo-haptics";
 import { SvgXml } from "react-native-svg";
 
 import { gypsySvg, leopardTile } from "../../../src/web/art/gypsy";
+import { Icon } from "./Icon";
 
 /** Gypsy lying down; her SVG is 336 × 190 units. */
 export const Gypsy = ({ width, prefix = "gy" }: { width: number; prefix?: string }) => {
@@ -35,7 +36,8 @@ export const PettableGypsy = ({ width, style }: { width: number; style?: ViewSty
   return (
     <View style={style} pointerEvents="box-none">
       {pets > 0 && (
-        <Animated.Text
+        <Animated.View
+          pointerEvents="none"
           style={[
             styles.heart,
             {
@@ -47,8 +49,8 @@ export const PettableGypsy = ({ width, style }: { width: number; style?: ViewSty
             },
           ]}
         >
-          💕
-        </Animated.Text>
+          <Icon name="heart" size={28} color="#E8408A" />
+        </Animated.View>
       )}
       <Pressable onPress={pet} accessibilityLabel="Gypsy streicheln">
         <Animated.View style={{ transform: [{ rotate }] }}>
@@ -79,5 +81,5 @@ export const Line = (props: React.ComponentProps<typeof Text>) => (
 );
 
 const styles = StyleSheet.create({
-  heart: { position: "absolute", alignSelf: "center", top: -20, fontSize: 26, zIndex: 2 },
+  heart: { position: "absolute", alignSelf: "center", top: -24, zIndex: 2 },
 });

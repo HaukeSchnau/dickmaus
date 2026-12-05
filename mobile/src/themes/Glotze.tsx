@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { SvgXml } from "react-native-svg";
 
 import { barometer, companyLine, hasPicture, moodLine, offlineLine } from "../../../src/core/Copy";
+import { Icon, IconText } from "../ui/Icon";
 import { fonts, glotze as c } from "../ui/look";
 import { FullscreenTap, ReplayButton, SelfView, TalkButton, type ThemeProps, Video, VoiceButtons } from "../ui/parts";
 
@@ -113,7 +114,16 @@ export const Glotze = ({ state, actions, now, openSettings, openFullscreen, open
         <TalkButton state={state} actions={actions} style={(talking) => [styles.talk, talking && styles.talkOn]}>
           {(talking) => (
             <LinearGradient colors={talking ? [c.red, "#a81e1e"] : [c.orange, c.orangeDeep]} style={styles.talkInner}>
-              <Text style={[styles.talkText, talking && { color: "#fff" }]}>{talking ? "● AUF SENDUNG" : "▶ SPRECHEN"}</Text>
+              {talking ? (
+                <View style={styles.onAir}>
+                  <View style={styles.onAirDot} />
+                  <Text style={[styles.talkText, { color: "#fff" }]}>AUF SENDUNG</Text>
+                </View>
+              ) : (
+                <IconText icon="mic" size={28} color="#2a1408" textStyle={styles.talkText}>
+                  SPRECHEN
+                </IconText>
+              )}
               {!talking && <Text style={styles.talkSmall}>GEDRUECKT HALTEN</Text>}
             </LinearGradient>
           )}
@@ -136,10 +146,12 @@ export const Glotze = ({ state, actions, now, openSettings, openFullscreen, open
             const k = keys[i % 4]!;
             return (
               <View style={[styles.key, { backgroundColor: k.bg }, playing && styles.keyOn]}>
-                <Text style={[styles.keyText, { color: k.fg }]} numberOfLines={2}>
-                  {playing ? "▶ " : ""}
-                  {voice.label}
-                </Text>
+                <View style={styles.keyRow}>
+                  {playing && <Icon name="sound" size={18} color={k.fg} />}
+                  <Text style={[styles.keyText, { color: k.fg }]} numberOfLines={2}>
+                    {voice.label}
+                  </Text>
+                </View>
               </View>
             );
           }}
@@ -174,6 +186,9 @@ const styles = StyleSheet.create({
   grillLine: { width: 40, height: 3, backgroundColor: "#2a1a10", borderRadius: 1 },
   ticker: { backgroundColor: "#000", paddingHorizontal: 10, paddingVertical: 8, gap: 1 },
   tickerText: { fontFamily: fonts.vt, fontSize: 22, color: c.cyan },
+  onAir: { flexDirection: "row", alignItems: "center", gap: 10 },
+  onAirDot: { width: 14, height: 14, borderRadius: 7, backgroundColor: c.yellow },
+  keyRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
   talk: { borderRadius: 14, backgroundColor: "#8a3a0d", paddingBottom: 6 },
   talkOn: { paddingBottom: 1, marginTop: 5 },
   talkInner: { borderRadius: 14, paddingVertical: 12, alignItems: "center" },

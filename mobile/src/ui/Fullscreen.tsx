@@ -8,7 +8,9 @@ import { useEffect, useState } from "react";
 import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { hasPicture, moodEmoji, moodLine, offlineLine, type ThemeId } from "../../../src/core/Copy";
+import { hasPicture, moodLine, offlineLine, type ThemeId } from "../../../src/core/Copy";
+import { moodIcon, voiceIcon } from "../../../src/web/art/icons";
+import { Icon, IconText } from "./Icon";
 import type { ViewerActions, ViewerState } from "../../../src/core/Viewer";
 import { fonts } from "./look";
 import { SelfView, TalkButton, Video } from "./parts";
@@ -67,13 +69,18 @@ export const Fullscreen = ({
         <>
           <View style={[styles.top, sides, { paddingTop: Math.max(12, insets.top) }]}>
             <Pressable style={styles.btn} onPress={onClose} accessibilityLabel="Vollbild schließen">
-              <Text style={styles.btnText}>✕</Text>
+              <Icon name="close" size={22} />
             </Pressable>
-            <Text style={[styles.mood, font]} numberOfLines={1}>
-              {state.status ? moodEmoji[state.status.mood] : "🐾"} {moodLine(theme, state.status, now)}
-            </Text>
+            <View style={styles.moodRow}>
+              <Icon name={state.status ? moodIcon[state.status.mood] : "paw"} size={18} />
+              <Text style={[styles.mood, font]} numberOfLines={1}>
+                {moodLine(theme, state.status, now)}
+              </Text>
+            </View>
             <Pressable style={styles.btn} onPress={() => actions.setListening(!state.listening)}>
-              <Text style={[styles.btnText, font]}>{state.listening ? "🔊" : "🔇 Ton an"}</Text>
+              <IconText icon={state.listening ? "sound" : "soundOff"} size={20} color="#fff" textStyle={[styles.btnText, font]}>
+                {state.listening ? null : "Ton an"}
+              </IconText>
             </Pressable>
           </View>
           <View style={[styles.bottom, sides, { paddingBottom: Math.max(12, insets.bottom) }]}>
@@ -85,9 +92,9 @@ export const Fullscreen = ({
                   onPress={() => actions.playVoice(voice.id)}
                   style={[styles.chip, state.playing?.voiceId === voice.id && { backgroundColor: accent }]}
                 >
-                  <Text style={[styles.chipText, font]}>
-                    {voice.emoji} {voice.label}
-                  </Text>
+                  <IconText icon={voiceIcon(voice.emoji)} size={17} color="#fff" textStyle={[styles.chipText, font]}>
+                    {voice.label}
+                  </IconText>
                 </Pressable>
               ))}
             </ScrollView>
@@ -97,14 +104,14 @@ export const Fullscreen = ({
               onPress={() => actions.setCamera(!state.camera)}
               accessibilityLabel={state.camera ? "Kamera aus" : "Kamera an"}
             >
-              <Text style={styles.btnText}>📷</Text>
+              <Icon name={state.camera ? "camera" : "cameraOff"} size={22} />
             </Pressable>
             <TalkButton
               state={state}
               actions={actions}
               style={(talking) => [styles.talk, { backgroundColor: accent }, talking && styles.talkOn]}
             >
-              {() => <Text style={styles.talkText}>🎙</Text>}
+              {() => <Icon name="mic" size={32} />}
             </TalkButton>
           </View>
         </>
@@ -122,7 +129,8 @@ const styles = StyleSheet.create({
   self: { top: 70, bottom: "auto", width: 110 },
   top: { position: "absolute", top: 0, left: 0, right: 0, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "rgba(0,0,0,0.35)", paddingBottom: 10 },
   bottom: { position: "absolute", bottom: 0, left: 0, right: 0, flexDirection: "row", alignItems: "center", gap: 10, backgroundColor: "rgba(0,0,0,0.35)", paddingTop: 10 },
-  mood: { flex: 1, color: "#fff", fontSize: 16, textAlign: "center" },
+  moodRow: { flex: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6 },
+  mood: { color: "#fff", fontSize: 16, textAlign: "center", flexShrink: 1 },
   btn: { ...glass, minWidth: 46, height: 46, borderRadius: 23, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
   btnText: { color: "#fff", fontSize: 17 },
   voices: { flex: 1 },
@@ -131,6 +139,5 @@ const styles = StyleSheet.create({
   chipText: { color: "#fff", fontSize: 15 },
   talk: { width: 76, height: 76, borderRadius: 38, borderWidth: 4, borderColor: "rgba(255,255,255,0.85)", alignItems: "center", justifyContent: "center" },
   talkOn: { transform: [{ scale: 0.92 }] },
-  talkText: { fontSize: 30 },
   disabled: { opacity: 0.5 },
 });

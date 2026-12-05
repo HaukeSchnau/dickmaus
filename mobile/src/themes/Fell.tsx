@@ -8,10 +8,12 @@ import {
   barometerWord,
   companyLine,
   hasPicture,
-  moodEmoji,
   moodLine,
   offlineLine,
 } from "../../../src/core/Copy";
+import { moodIcon, voiceIcon } from "../../../src/web/art/icons";
+import { Gypsy } from "../ui/art";
+import { Icon, IconText } from "../ui/Icon";
 import { fell as c, fonts } from "../ui/look";
 import { FullscreenTap, ReplayButton, SelfView, TalkButton, type ThemeProps, Video, VoiceButtons } from "../ui/parts";
 
@@ -52,7 +54,7 @@ export const Fell = ({ state, actions, now, openSettings, openFullscreen, openRe
           <Text style={styles.title}>Gypsy</Text>
           <Text style={styles.sub}>ist zu Hause.{"\n"}Ihr nicht.</Text>
           <Pressable style={styles.menu} onPress={() => openSettings("look")} accessibilityLabel="Einstellungen">
-            <Text style={styles.menuText}>🦴</Text>
+            <Icon name="bone" size={24} color={c.ink} />
           </Pressable>
         </View>
 
@@ -61,7 +63,7 @@ export const Fell = ({ state, actions, now, openSettings, openFullscreen, openRe
             <Video stream={state.stream} />
           ) : (
             <View style={styles.off}>
-              <Text style={styles.offIcon}>🐶</Text>
+              <Gypsy width={150} prefix="fo" />
               <Text style={styles.offText}>{offlineLine(state, "fell")}</Text>
               {state.video === "failed" && (
                 <Pressable style={styles.retry} onPress={actions.rewatch}>
@@ -80,14 +82,16 @@ export const Fell = ({ state, actions, now, openSettings, openFullscreen, openRe
           )}
           {live && (
             <Pressable style={styles.sound} onPress={() => actions.setListening(!state.listening)}>
-              <Text style={styles.soundText}>{state.listening ? "🔊" : "🔇 Ton"}</Text>
+              <IconText icon={state.listening ? "sound" : "soundOff"} color={c.ink} textStyle={styles.soundText}>
+                {state.listening ? null : "Ton"}
+              </IconText>
             </Pressable>
           )}
           <SelfView stream={state.selfView} />
         </View>
 
         <View style={styles.status}>
-          <Text style={styles.statusEmoji}>{state.status ? moodEmoji[state.status.mood] : "🐾"}</Text>
+          <Icon name={state.status ? moodIcon[state.status.mood] : "paw"} size={30} color={c.tanDeep} />
           <View style={{ flex: 1 }}>
             <Text style={styles.statusText}>{moodLine("fell", state.status, now)}</Text>
             {state.status?.dark && state.status.camera && <Text style={styles.statusSmall}>es ist dunkel bei ihr</Text>}
@@ -128,9 +132,8 @@ export const Fell = ({ state, actions, now, openSettings, openFullscreen, openRe
             disabled={!state.stationOnline}
             onPress={() => actions.setCamera(!state.camera)}
           >
-            <Text style={[styles.camText, state.camera && { color: c.page }]}>
-              {state.camera ? "👀 Gesicht an" : "🙈 Gesicht zeigen"}
-            </Text>
+            <Icon name={state.camera ? "camera" : "cameraOff"} size={20} color={state.camera ? c.page : c.ink} />
+            <Text style={[styles.camText, state.camera && { color: c.page }]}>{state.camera ? "Gesicht an" : "Gesicht zeigen"}</Text>
           </Pressable>
         </View>
         {(state.talkError ?? state.cameraError) && <Text style={styles.error}>{state.talkError ?? state.cameraError}</Text>}
@@ -141,14 +144,16 @@ export const Fell = ({ state, actions, now, openSettings, openFullscreen, openRe
           onAdd={() => openSettings("voices")}
           add={
             <View style={[styles.chip, styles.add]}>
-              <Text style={styles.chipText}>＋ Aufnehmen</Text>
+              <IconText icon="plus" size={16} color={c.ink} textStyle={styles.chipText}>
+                Aufnehmen
+              </IconText>
             </View>
           }
           render={(voice, _i, playing) => (
             <View style={[styles.chip, playing && { backgroundColor: c.tan }]}>
-              <Text style={styles.chipText}>
-                {playing ? "🔊" : voice.emoji} {voice.label}
-              </Text>
+              <IconText icon={playing ? "sound" : voiceIcon(voice.emoji)} size={17} color={c.ink} textStyle={styles.chipText}>
+                {voice.label}
+              </IconText>
             </View>
           )}
         />
@@ -207,7 +212,7 @@ const styles = StyleSheet.create({
   nostril: { position: "absolute", top: 36, width: 22, height: 14, borderRadius: 11, backgroundColor: "#0d0809" },
   talkTitle: { fontFamily: fonts.fredokaBold, fontSize: 16, color: c.ink },
   talkSmall: { fontFamily: fonts.fredoka, fontSize: 13, color: c.inkSoft },
-  cam: { ...border, backgroundColor: "#fff", borderRadius: 16, paddingHorizontal: 10, paddingVertical: 8, maxWidth: 100 },
+  cam: { ...border, backgroundColor: "#fff", borderRadius: 16, paddingHorizontal: 10, paddingVertical: 8, maxWidth: 104, alignItems: "center", gap: 3 },
   camOn: { backgroundColor: c.ink },
   camText: { fontFamily: fonts.fredokaBold, fontSize: 13, color: c.ink, textAlign: "center" },
   error: { fontFamily: fonts.fredokaBold, color: "#c0262d" },

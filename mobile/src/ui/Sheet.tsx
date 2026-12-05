@@ -10,9 +10,12 @@ import * as Haptics from "expo-haptics";
 import { useRef, useState } from "react";
 import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 
-import { type ThemeId, themes, voiceEmojis } from "../../../src/core/Copy";
+import { type ThemeId, themes } from "../../../src/core/Copy";
+import { voiceIcon, voiceIcons } from "../../../src/web/art/icons";
 import type { ViewerState } from "../../../src/core/Viewer";
 import { headersFor, type Login, origin } from "../Login";
+import { Icon, IconText } from "./Icon";
+import { useKeyboardHeight } from "./keyboard";
 import { fonts, snabbel } from "./look";
 
 const maxSeconds = 8;
@@ -38,7 +41,7 @@ const Recorder = ({ login, onAudioSession }: { login: Login; onAudioSession: () 
   const [phase, setPhase] = useState<"idle" | "recording" | "done" | "saving">("idle");
   const [uri, setUri] = useState<string | null>(null);
   const [label, setLabel] = useState("");
-  const [emoji, setEmoji] = useState("🐾");
+  const [emoji, setEmoji] = useState<string>("paw");
   const [error, setError] = useState<string | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -97,25 +100,31 @@ const Recorder = ({ login, onAudioSession }: { login: Login; onAudioSession: () 
         style={styles.input}
       />
       <View style={styles.emojis}>
-        {voiceEmojis.map((e) => (
+        {voiceIcons.map((e) => (
           <Pressable key={e} onPress={() => setEmoji(e)} style={[styles.emoji, e === emoji && styles.emojiOn]}>
-            <Text style={styles.emojiText}>{e}</Text>
+            <Icon name={e} size={22} color={e === emoji ? snabbel.flamingo : snabbel.plum} />
           </Pressable>
         ))}
       </View>
       <View style={styles.row}>
         {phase === "recording" ? (
           <Pressable style={[styles.rec, styles.recOn]} onPress={() => void stop()}>
-            <Text style={styles.recText}>■ Stopp</Text>
+            <IconText icon="stopSquare" size={16} color="#fff" textStyle={styles.recText}>
+              Stopp
+            </IconText>
           </Pressable>
         ) : (
           <Pressable style={styles.rec} onPress={() => void start()} disabled={phase === "saving"}>
-            <Text style={styles.recText}>● {uri ? "Nochmal" : "Aufnehmen"}</Text>
+            <IconText icon="record" size={16} color="#fff" textStyle={styles.recText}>
+              {uri ? "Nochmal" : "Aufnehmen"}
+            </IconText>
           </Pressable>
         )}
         {uri && phase !== "recording" && (
           <Pressable style={styles.listen} onPress={listen}>
-            <Text style={styles.listenText}>▶ Anhören</Text>
+            <IconText icon="play" size={16} color={snabbel.plum} textStyle={styles.listenText}>
+              Anhören
+            </IconText>
           </Pressable>
         )}
       </View>
@@ -152,6 +161,7 @@ export const Sheet = ({
   onAudioSession: () => void;
 }) => {
   const [current, setCurrent] = useState(tab);
+  const keyboard = useKeyboardHeight();
   return (
     <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose} onShow={() => setCurrent(tab)}>
       <View style={styles.sheet}>
@@ -165,15 +175,19 @@ export const Sheet = ({
             <Text style={styles.closeText}>Fertig</Text>
           </Pressable>
         </View>
-        <ScrollView contentContainerStyle={styles.body} keyboardShouldPersistTaps="handled">
+        <ScrollView
+          contentContainerStyle={[styles.body, { paddingBottom: 48 + keyboard }]}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
           {current === "voices" ? (
             <>
               <Recorder login={login} onAudioSession={onAudioSession} />
               {state.voices.map((v) => (
                 <View key={v.id} style={styles.voice}>
-                  <Text style={styles.voiceText}>
-                    {v.emoji} {v.label} <Text style={styles.by}>von {v.by}</Text>
-                  </Text>
+                  <IconText icon={voiceIcon(v.emoji)} size={18} color={snabbel.plum} style={styles.voiceRow} textStyle={styles.voiceText}>
+                    {v.label} <Text style={styles.by}>von {v.by}</Text>
+                  </IconText>
                   <Pressable
                     hitSlop={10}
                     onPress={() =>
@@ -183,7 +197,7 @@ export const Sheet = ({
                       ])
                     }
                   >
-                    <Text style={styles.trash}>🗑</Text>
+                    <Icon name="trash" size={20} color={snabbel.plumSoft} />
                   </Pressable>
                 </View>
               ))}
@@ -267,6 +281,7 @@ const styles = StyleSheet.create({
   error: { fontFamily: fonts.jostBold, color: "#c0262d" },
   hint: { fontFamily: fonts.jost, fontSize: 13, color: snabbel.plumSoft },
   voice: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", backgroundColor: "#fff", borderRadius: 12, paddingHorizontal: 12, paddingVertical: 10 },
+  voiceRow: { justifyContent: "flex-start", flexShrink: 1 },
   voiceText: { fontFamily: fonts.jost, fontSize: 16, color: snabbel.plum, flexShrink: 1 },
   by: { fontSize: 13, color: snabbel.plumSoft },
   trash: { fontSize: 18 },

@@ -22,6 +22,7 @@ import { Snabbel } from "./themes/Snabbel";
 import { snabbel } from "./ui/look";
 import type { ThemeProps } from "./ui/parts";
 import { Fullscreen } from "./ui/Fullscreen";
+import { IconLook } from "./ui/Icon";
 import { Replay } from "./ui/Replay";
 import { Sheet } from "./ui/Sheet";
 
@@ -68,6 +69,7 @@ const Watching = ({ viewer, login, onLogout }: { viewer: Viewer["Service"]; logi
 
   const Look = looks[theme];
   return (
+    <IconLook.Provider value={theme}>
     <View style={styles.fill}>
       <StatusBar style={theme === "glotze" ? "light" : "dark"} />
       <Look
@@ -94,6 +96,7 @@ const Watching = ({ viewer, login, onLogout }: { viewer: Viewer["Service"]; logi
         onAudioSession={speakerOn}
       />
     </View>
+    </IconLook.Provider>
   );
 };
 

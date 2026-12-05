@@ -9,11 +9,12 @@ import {
   barometerWord,
   companyLine,
   hasPicture,
-  moodEmoji,
   moodLine,
   offlineLine,
 } from "../../../src/core/Copy";
+import { moodIcon, voiceIcon } from "../../../src/web/art/icons";
 import { Leopard, PettableGypsy } from "../ui/art";
+import { Icon, IconText } from "../ui/Icon";
 import { fonts, snabbel as c } from "../ui/look";
 import { FullscreenTap, ReplayButton, SelfView, TalkButton, type ThemeProps, Video, VoiceButtons } from "../ui/parts";
 
@@ -35,7 +36,7 @@ export const Snabbel = ({ state, actions, now, openSettings, openFullscreen, ope
             <Text style={styles.sub}>live aus dem Wohnzimmer</Text>
           </View>
           <Pressable style={styles.gear} onPress={() => openSettings("look")} accessibilityLabel="Einstellungen">
-            <Text style={styles.gearText}>🎀</Text>
+            <Icon name="bow" size={26} color={c.flamingo} />
           </Pressable>
         </View>
 
@@ -45,7 +46,7 @@ export const Snabbel = ({ state, actions, now, openSettings, openFullscreen, ope
               <Video stream={state.stream} />
             ) : (
               <View style={styles.off}>
-                <Text style={styles.offIcon}>📺</Text>
+                <Icon name="tv" size={44} color={c.flamingoDeep} />
                 <Text style={styles.offText}>{offlineLine(state, "snabbel")}</Text>
                 {state.video === "failed" && (
                   <Pressable style={styles.retry} onPress={actions.rewatch}>
@@ -58,20 +59,29 @@ export const Snabbel = ({ state, actions, now, openSettings, openFullscreen, ope
             <ReplayButton onPress={openReplay} />
             {live && (
               <View style={styles.liveBadge}>
-                <Text style={styles.liveText}>● LIVE</Text>
+                <View style={styles.liveDot} />
+                <Text style={styles.liveText}>LIVE</Text>
               </View>
             )}
             {live && (
               <Pressable style={styles.sound} onPress={() => actions.setListening(!state.listening)}>
-                <Text style={styles.soundText}>{state.listening ? "🔊" : "🔇 Ton an"}</Text>
+                <IconText icon={state.listening ? "sound" : "soundOff"} color={c.plum} textStyle={styles.soundText}>
+                  {state.listening ? null : "Ton an"}
+                </IconText>
               </Pressable>
             )}
             <SelfView stream={state.selfView} />
           </View>
-          <Text style={styles.caption}>
-            {state.status ? moodEmoji[state.status.mood] : "🐾"} {moodLine("snabbel", state.status, now)}
-            {state.status?.dark && state.status.camera ? " · 🌙 dunkel" : ""}
-          </Text>
+          <IconText
+            icon={state.status ? moodIcon[state.status.mood] : "paw"}
+            size={22}
+            color={c.flamingoDeep}
+            style={styles.captionRow}
+            textStyle={styles.caption}
+          >
+            {moodLine("snabbel", state.status, now)}
+            {state.status?.dark && state.status.camera ? " · ganz schön dunkel" : ""}
+          </IconText>
         </View>
 
         {company && <Text style={styles.company}>{company}</Text>}
@@ -97,7 +107,9 @@ export const Snabbel = ({ state, actions, now, openSettings, openFullscreen, ope
                 colors={talking ? [c.flamingo, c.flamingoDeep] : [c.rose, c.flamingo]}
                 style={styles.talkInner}
               >
-                <Text style={styles.talkText}>{talking ? "🎙 Sie hört dich …" : "🎙 Gedrückt halten & reden"}</Text>
+                <IconText icon="mic" size={22} color="#fff" textStyle={styles.talkText}>
+                  {talking ? "Sie hört dich …" : "Gedrückt halten & reden"}
+                </IconText>
               </LinearGradient>
             )}
           </TalkButton>
@@ -107,7 +119,7 @@ export const Snabbel = ({ state, actions, now, openSettings, openFullscreen, ope
             onPress={() => actions.setCamera(!state.camera)}
             accessibilityLabel={state.camera ? "Kamera aus" : "Kamera an"}
           >
-            <Text style={styles.camIcon}>📷</Text>
+            <Icon name={state.camera ? "camera" : "cameraOff"} size={24} color={state.camera ? "#fff" : c.plum} />
             <Text style={[styles.camText, state.camera && { color: "#fff" }]}>{state.camera ? "an" : "aus"}</Text>
           </Pressable>
         </View>
@@ -119,14 +131,21 @@ export const Snabbel = ({ state, actions, now, openSettings, openFullscreen, ope
           onAdd={() => openSettings("voices")}
           add={
             <View style={[styles.chip, styles.add]}>
-              <Text style={styles.addText}>＋ Neuer Knopf</Text>
+              <IconText icon="plus" size={16} color={c.plumSoft} textStyle={styles.addText}>
+                Neuer Knopf
+              </IconText>
             </View>
           }
           render={(voice, _i, playing) => (
             <View style={[styles.chip, playing && styles.chipOn]}>
-              <Text style={[styles.chipText, playing && { color: "#fff" }]}>
-                {playing ? "▶" : voice.emoji} {voice.label} <Text style={styles.chipBy}>{voice.by}</Text>
-              </Text>
+              <IconText
+                icon={playing ? "sound" : voiceIcon(voice.emoji)}
+                size={17}
+                color={playing ? "#fff" : c.plum}
+                textStyle={styles.chipText}
+              >
+                {voice.label} <Text style={styles.chipBy}>{voice.by}</Text>
+              </IconText>
             </View>
           )}
         />
@@ -160,11 +179,13 @@ const styles = StyleSheet.create({
   offText: { fontFamily: fonts.caveat, fontSize: 22, color: c.plum, textAlign: "center" },
   retry: { backgroundColor: c.flamingo, borderRadius: 99, paddingHorizontal: 14, paddingVertical: 8 },
   retryText: { fontFamily: fonts.jostBold, color: "#fff" },
-  liveBadge: { position: "absolute", top: 10, left: 10, backgroundColor: c.flamingo, borderRadius: 5, paddingHorizontal: 7, paddingVertical: 4 },
+  liveDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: "#fff" },
+  captionRow: { paddingVertical: 8 },
+  liveBadge: { position: "absolute", top: 10, left: 10, backgroundColor: c.flamingo, borderRadius: 5, paddingHorizontal: 7, paddingVertical: 4, flexDirection: "row", alignItems: "center", gap: 5 },
   liveText: { fontFamily: fonts.jostBold, fontSize: 11, letterSpacing: 1, color: "#fff" },
   sound: { position: "absolute", top: 8, right: 8, backgroundColor: "rgba(255,248,251,0.92)", borderRadius: 99, paddingHorizontal: 10, paddingVertical: 6 },
   soundText: { fontFamily: fonts.jostBold, fontSize: 14, color: c.plum },
-  caption: { fontFamily: fonts.caveatBold, fontSize: 23, color: c.plum, textAlign: "center", paddingVertical: 8 },
+  caption: { fontFamily: fonts.caveatBold, fontSize: 23, color: c.plum, textAlign: "center" },
   company: { fontFamily: fonts.caveat, fontSize: 19, color: c.flamingoDeep, textAlign: "center", marginTop: -4 },
   baro: { backgroundColor: c.snow, borderRadius: 16, padding: 12, gap: 6 },
   baroLabels: { flexDirection: "row", justifyContent: "space-between", alignItems: "baseline" },

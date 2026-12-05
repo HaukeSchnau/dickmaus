@@ -10,11 +10,12 @@ import * as ScreenOrientation from "expo-screen-orientation";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
-import { KeyboardAvoidingView, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, View } from "react-native";
 import { SafeAreaProvider } from "react-native-safe-area-context";
 
 import { clearLogin, loadLogin, type Login, parseLogin, saveLogin } from "./Login";
 import { Gypsy } from "./ui/art";
+import { useKeyboardHeight } from "./ui/keyboard";
 import { fontFiles, fonts, snabbel as c } from "./ui/look";
 import { Watch } from "./Watch";
 
@@ -59,16 +60,23 @@ export default function App() {
 function LoginScreen({ onLogin }: { readonly onLogin: (login: Login) => void }) {
   const [text, setText] = useState("");
   const [wrong, setWrong] = useState(false);
+  const keyboard = useKeyboardHeight();
   const submit = () => {
     const parsed = parseLogin(text);
     setWrong(parsed === undefined);
     if (parsed !== undefined) onLogin(parsed);
   };
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === "ios" ? "padding" : undefined} style={styles.screen}>
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={[styles.screenInner, { paddingBottom: 28 + keyboard }]}
+      keyboardShouldPersistTaps="handled"
+      bounces={false}
+    >
       <StatusBar style="dark" />
+      {/* With the keyboard open, Gypsy steps back so the field and button stay in view. */}
       <View style={{ alignItems: "center" }}>
-        <Gypsy width={230} prefix="login" />
+        <Gypsy width={keyboard > 0 ? 120 : 230} prefix="login" />
       </View>
       <Text style={styles.title}>Dickmaus TV</Text>
       <Text style={styles.body}>Hier kommt nur rein, wer zu Gypsy gehört. Füg deinen persönlichen Link ein, oder öffne ihn einfach auf diesem Handy.</Text>
@@ -91,12 +99,13 @@ function LoginScreen({ onLogin }: { readonly onLogin: (login: Login) => void }) 
       <Pressable onPress={submit} style={({ pressed }) => [styles.button, pressed && { opacity: 0.8 }]}>
         <Text style={styles.buttonText}>Anmelden</Text>
       </Pressable>
-    </KeyboardAvoidingView>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: { flex: 1, backgroundColor: c.page, alignItems: "stretch", justifyContent: "center", padding: 28, gap: 14 },
+  screen: { flex: 1, backgroundColor: c.page },
+  screenInner: { flexGrow: 1, justifyContent: "center", padding: 28, gap: 14 },
   title: { fontFamily: fonts.yesteryear, fontSize: 52, color: c.flamingoDeep, textAlign: "center" },
   body: { fontFamily: fonts.jost, fontSize: 17, lineHeight: 24, color: c.plum, textAlign: "center" },
   hint: { fontFamily: fonts.jostMedium, fontSize: 15, color: c.flamingo, textAlign: "center" },

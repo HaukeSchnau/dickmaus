@@ -24,6 +24,7 @@ import {
   slices,
 } from "../../../src/core/Replay";
 import { headersFor, type Login, origin } from "../Login";
+import { Icon, IconText } from "./Icon";
 import { fonts } from "./look";
 
 const accents: Record<ThemeId, string> = { snabbel: "#E8408A", glotze: "#ff9f4a", fell: "#D8975A" };
@@ -149,11 +150,16 @@ export const Replay = ({ login, theme, onClose }: { login: Login; theme: ThemeId
     <View style={[styles.root, { paddingTop: insets.top + 8, paddingBottom: insets.bottom + 10 }]}>
       <View style={styles.top}>
         <Pressable style={styles.btn} onPress={onClose} accessibilityLabel="Zurück">
-          <Text style={styles.btnText}>✕</Text>
+          <Icon name="close" size={22} />
         </Pressable>
-        <Text style={[styles.title, font]}>⏪ Rückblick</Text>
+        <IconText icon="history" size={20} color="#fff" style={{ flex: 1 }} textStyle={[styles.title, font]}>
+          Rückblick
+        </IconText>
         <Pressable style={[styles.btn, styles.live]} onPress={onClose}>
-          <Text style={[styles.btnText, font]}>● LIVE</Text>
+          <View style={styles.liveRow}>
+            <View style={styles.liveDot} />
+            <Text style={[styles.btnText, font]}>LIVE</Text>
+          </View>
         </Pressable>
       </View>
 
@@ -174,20 +180,25 @@ export const Replay = ({ login, theme, onClose }: { login: Login; theme: ThemeId
         )}
         {pos !== null && (
           <Pressable style={styles.full} onPress={() => void view.current?.enterFullscreen()} accessibilityLabel="Vollbild">
-            <Text style={styles.btnText}>⛶</Text>
+            <Icon name="expand" size={20} />
           </Pressable>
         )}
       </View>
 
       <View style={styles.controls}>
         <Pressable style={styles.btn} onPress={() => pos !== null && seek(pos - 10_000)}>
-          <Text style={[styles.btnText, font]}>−10 s</Text>
+          <IconText icon="back" size={18} color="#fff" textStyle={[styles.btnText, font]}>
+            10 s
+          </IconText>
         </Pressable>
         <Pressable style={[styles.btn, styles.play, { backgroundColor: accent }]} onPress={togglePlay}>
-          <Text style={styles.btnText}>{playing ? "❚❚" : "▶"}</Text>
+          <Icon name={playing ? "pause" : "play"} size={22} />
         </Pressable>
         <Pressable style={styles.btn} onPress={() => pos !== null && seek(pos + 10_000)}>
-          <Text style={[styles.btnText, font]}>+10 s</Text>
+          <View style={styles.liveRow}>
+            <Text style={[styles.btnText, font]}>10 s</Text>
+            <Icon name="forward" size={18} />
+          </View>
         </Pressable>
       </View>
       <Pressable
@@ -195,7 +206,9 @@ export const Replay = ({ login, theme, onClose }: { login: Login; theme: ThemeId
         disabled={lively === null}
         onPress={() => lively !== null && seek(lively)}
       >
-        <Text style={[styles.btnText, font]}>⚡ nächster Arschkram</Text>
+        <IconText icon="bolt" size={18} color="#fff" textStyle={[styles.btnText, font]}>
+          nächster Arschkram
+        </IconText>
       </Pressable>
 
       <View style={styles.bar} onLayout={(e) => (barWidth.current = e.nativeEvent.layout.width)} {...pan.panHandlers}>
@@ -224,7 +237,9 @@ const glass = { backgroundColor: "rgba(255,255,255,0.14)" };
 const styles = StyleSheet.create({
   root: { position: "absolute", top: 0, left: 0, right: 0, bottom: 0, zIndex: 60, backgroundColor: "#140c12", paddingHorizontal: 12, gap: 10 },
   top: { flexDirection: "row", alignItems: "center", gap: 10 },
-  title: { flex: 1, color: "#fff", fontSize: 18, textAlign: "center" },
+  title: { color: "#fff", fontSize: 18, textAlign: "center" },
+  liveRow: { flexDirection: "row", alignItems: "center", gap: 6 },
+  liveDot: { width: 8, height: 8, borderRadius: 4, backgroundColor: "#fff" },
   btn: { ...glass, minWidth: 46, height: 46, borderRadius: 23, paddingHorizontal: 14, alignItems: "center", justifyContent: "center" },
   btnText: { color: "#fff", fontSize: 16 },
   live: { backgroundColor: "#E8403A" },
