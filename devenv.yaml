@@ -1,0 +1,8 @@
+inputs:
+  projectSdk:
+    url: github:HaukeSchnau/projects-sdk/v0.4.0
+    flake: false
+  nixpkgs:
+    url: github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c
+  devenv:
+    url: github:cachix/devenv/2418e1b43797c44de5166176622c8d8fa0149871?dir=src/modules

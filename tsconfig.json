@@ -1,0 +1,9 @@
+{
+  "extends": "@schnau/tsconfig",
+  "compilerOptions": {
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "jsx": "react-jsx",
+    "types": ["bun"]
+  },
+  "exclude": ["node_modules", "dist", "mobile"]
+}
