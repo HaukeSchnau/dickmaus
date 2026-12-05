@@ -53,6 +53,22 @@ const Watching = ({ viewer }: { viewer: Viewer["Service"] }) => {
     };
     document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colors[theme]);
   }, [theme]);
+  // iOS Safari keeps fixed sheets behind the keyboard: tell the CSS how much the keyboard covers.
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const apply = () => {
+      const covered = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      document.documentElement.style.setProperty("--kb", `${covered}px`);
+    };
+    vv.addEventListener("resize", apply);
+    vv.addEventListener("scroll", apply);
+    apply();
+    return () => {
+      vv.removeEventListener("resize", apply);
+      vv.removeEventListener("scroll", apply);
+    };
+  }, []);
   // The phone keeps the screen on while you watch.
   useEffect(() => {
     let lock: WakeLockSentinel | null = null;

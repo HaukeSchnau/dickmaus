@@ -233,6 +233,10 @@ const Recorder = ({ onSaved }: { onSaved: () => void }) => {
           maxLength={40}
           placeholder="z. B. Runter vom Sofa!"
           onChange={(e) => setLabel(e.target.value)}
+          onFocus={(e) => {
+            const field = e.currentTarget;
+            setTimeout(() => field.scrollIntoView({ block: "center", behavior: "smooth" }), 300);
+          }}
         />
       </label>
       <div className="dm-emojis">

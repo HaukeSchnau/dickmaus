@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { defaultIceServers, type IceServer } from "./core/Protocol.ts";
 import { makeAuth, stationName } from "./server/Auth.ts";
 import { makeHub, type SocketData } from "./server/Hub.ts";
+import { isPhone, landingPage } from "./server/Landing.ts";
 import { keepHours, makeRecordings, maxSegmentBytes, ranged } from "./server/Recordings.ts";
 import { makeVoices } from "./server/Voices.ts";
 import { gypsyIcon } from "./web/art/icon.ts";
@@ -120,14 +121,32 @@ const server = Bun.serve({
       const who = auth.verify(token);
       if (!who)
         return new Response("Dieser Link stimmt nicht. Frag nach einem neuen.", { status: 403 });
+      const headers = {
+        "set-cookie": auth.cookieFor(token),
+        "cache-control": "no-store",
+        "referrer-policy": "no-referrer",
+      };
+      // On a phone the app should have opened by itself; if we're here, offer it with one tap.
+      const userAgent = request.headers.get("user-agent") ?? "";
+      if (who.role === "viewer" && isPhone(userAgent))
+        return new Response(
+          landingPage({
+            name,
+            sig: request.params.sig,
+            origin: new URL(request.url).origin.replace(/^http:/, "https:"),
+            android: /Android/i.test(userAgent),
+          }),
+          {
+            headers: {
+              ...headers,
+              "content-type": "text/html; charset=utf-8",
+              "x-robots-tag": "noindex, nofollow",
+            },
+          },
+        );
       return new Response(null, {
         status: 303,
-        headers: {
-          location: who.role === "station" ? "/station" : "/",
-          "set-cookie": auth.cookieFor(token),
-          "cache-control": "no-store",
-          "referrer-policy": "no-referrer",
-        },
+        headers: { ...headers, location: who.role === "station" ? "/station" : "/" },
       });
     },
 
