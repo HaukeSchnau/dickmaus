@@ -15,6 +15,14 @@ export interface Identity {
 const namePattern = /^[\p{L}\p{N} _-]{1,24}$/u;
 export const stationName = "station";
 
+const decodeSafely = (text: string) => {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+};
+
 export const makeAuth = (secret: Uint8Array) => {
   const sign = (name: string) =>
     createHmac("sha256", secret).update(`dickmaus:${name}`).digest("base64url").slice(0, 24);
@@ -40,7 +48,8 @@ export const makeAuth = (secret: Uint8Array) => {
   /** From the cookie, an `Authorization: Dickmaus <token>` header, or `?auth=` (for sockets). */
   const identify = (request: Request): Identity | null => {
     const header = request.headers.get("authorization");
-    if (header?.startsWith("Dickmaus ")) return verify(header.slice(9).trim());
+    // Native apps percent-encode the token, since a header can't carry a name like "Jörg".
+    if (header?.startsWith("Dickmaus ")) return verify(decodeSafely(header.slice(9).trim()));
     const query = new URL(request.url).searchParams.get("auth");
     if (query) return verify(query);
     const cookie = request.headers.get("cookie") ?? "";
