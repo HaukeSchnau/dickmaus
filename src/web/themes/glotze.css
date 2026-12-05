@@ -1,0 +1,341 @@
+.theme-glotze {
+  --sheet-bg: #111;
+  --sheet-fg: #f7d23a;
+  --sheet-accent: #e8403a;
+  --sheet-accent-soft: #333;
+  --sheet-font: VT323, monospace;
+  background: linear-gradient(#5a3a26, #3a2418);
+}
+.theme-glotze .dm-sheet {
+  font-size: 19px;
+}
+.theme-glotze .dm-field input {
+  background: #000;
+  color: #3fd1e0;
+  border-color: #333;
+  font-family: VT323, monospace;
+  font-size: 22px;
+}
+.theme-glotze .dm-voice-list li,
+.theme-glotze .dm-emojis button {
+  background: #000;
+  color: #fff;
+}
+.theme-glotze .dm-save {
+  background: #3fd16b;
+  color: #000;
+}
+
+.gl {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  color: #f3e7d3;
+  font-family: VT323, monospace;
+  flex: 1;
+}
+.gl-tt {
+  background: #000;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding: 4px 8px;
+  font-size: 20px;
+  line-height: 1;
+}
+.gl-pg {
+  color: #fff;
+}
+.gl-name {
+  color: #f7d23a;
+}
+.gl-time {
+  color: #3fd1e0;
+}
+.gl-dbl {
+  background: #000;
+  color: #f7d23a;
+  text-align: center;
+  font-size: 44px;
+  line-height: 0.9;
+  padding: 4px 0 8px;
+  letter-spacing: 0.05em;
+  margin-top: -10px;
+  transform: scaleY(1.15);
+  transform-origin: top;
+}
+.gl-dbl span {
+  color: #e8408a;
+}
+
+.gl-tv {
+  display: flex;
+  gap: 10px;
+  background: linear-gradient(135deg, #b0713f, #6b3f22);
+  border-radius: 22px;
+  padding: 12px;
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.14),
+    0 6px 0 #24140b,
+    0 10px 24px rgba(0, 0, 0, 0.35);
+  background-image:
+    repeating-linear-gradient(100deg, rgba(0, 0, 0, 0.06) 0 3px, transparent 3px 11px),
+    linear-gradient(135deg, #b0713f, #6b3f22);
+}
+.gl-screen {
+  position: relative;
+  flex: 1;
+  aspect-ratio: 4 / 3;
+  border-radius: 34px / 28px;
+  overflow: hidden;
+  border: 6px solid #2a2a2a;
+  background: #111;
+}
+.gl-screen video {
+  filter: saturate(1.2) contrast(1.05) sepia(0.12);
+}
+.gl-screen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  background:
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.5));
+}
+.gl-ch {
+  position: absolute;
+  z-index: 3;
+  top: 8px;
+  right: 14px;
+  color: #3fd16b;
+  font-size: 22px;
+  text-shadow: 0 0 6px #3fd16b;
+}
+.gl-testcard {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+}
+.gl-bars {
+  flex: 1;
+  display: flex;
+}
+.gl-bars i {
+  flex: 1;
+}
+.gl-testcard p {
+  margin: 0;
+  background: #000;
+  color: #fff;
+  font-size: 22px;
+  text-align: center;
+  padding: 8px 6px;
+}
+.gl-testcard button {
+  position: absolute;
+  top: 40%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  background: #000;
+  color: #f7d23a;
+  border: 2px solid #f7d23a;
+  font-size: 22px;
+  padding: 4px 10px;
+  z-index: 4;
+}
+.gl-knobs {
+  width: 56px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+.gl-knob {
+  border: 0;
+  background: none;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  color: #f3e7d3;
+}
+.gl-knob i {
+  display: block;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #f3e7d3, #8d7a62);
+  box-shadow: 0 2px 0 #24140b;
+  position: relative;
+  transition: transform 0.25s;
+}
+.gl-knob i::after {
+  content: "";
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  width: 4px;
+  height: 12px;
+  margin-left: -2px;
+  background: #3a2418;
+  border-radius: 2px;
+}
+.gl-knob[data-on] i {
+  transform: rotate(120deg);
+}
+.gl-knob[data-on] small {
+  color: #3fd16b;
+  text-shadow: 0 0 6px #3fd16b;
+}
+.gl-knob small,
+.gl-grill small {
+  font-size: 15px;
+  letter-spacing: 0.05em;
+}
+.gl-grill {
+  flex: 1;
+  width: 40px;
+  min-height: 40px;
+  border: 0;
+  border-radius: 6px;
+  background: repeating-linear-gradient(0deg, #2a1a10 0 3px, transparent 3px 6px);
+  color: #f3e7d3;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 2px;
+}
+
+.gl-ticker {
+  background: #000;
+  color: #3fd1e0;
+  font-size: 21px;
+  line-height: 1.1;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.gl-ticker b {
+  color: #fff;
+  font-weight: 400;
+}
+.gl-blocks {
+  color: #3fd16b;
+  letter-spacing: -0.02em;
+}
+.gl-blocks .warm {
+  color: #f7d23a;
+}
+.gl-blocks .hot {
+  color: #e8403a;
+}
+.gl-mood {
+  color: #f7d23a;
+}
+.gl-dark {
+  color: #3a6be8;
+}
+.gl-company {
+  color: #e8408a;
+}
+
+.gl-talk {
+  border: 0;
+  border-radius: 14px;
+  background: linear-gradient(#ff9f4a, #e0671f);
+  color: #2a1408;
+  font:
+    30px/1 VT323,
+    monospace;
+  padding: 14px;
+  box-shadow:
+    0 6px 0 #8a3a0d,
+    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  letter-spacing: 0.04em;
+}
+.gl-talk[data-talking] {
+  transform: translateY(5px);
+  box-shadow: 0 1px 0 #8a3a0d;
+  background: linear-gradient(#e8403a, #a81e1e);
+  color: #fff;
+  animation: gl-blink 1s steps(2) infinite;
+}
+@keyframes gl-blink {
+  50% {
+    color: #f7d23a;
+  }
+}
+.gl-error {
+  margin: 0;
+  background: #000;
+  color: #e8403a;
+  font-size: 20px;
+  padding: 4px 8px;
+}
+
+.gl-fast {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.gl-fast button {
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: center;
+}
+.gl-key {
+  display: block;
+  font-size: 22px;
+  line-height: 1;
+  padding: 10px 6px 9px;
+  border-radius: 9px;
+  color: #111;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.5);
+}
+.gl-key.r {
+  background: #e8403a;
+  color: #fff;
+}
+.gl-key.g {
+  background: #3fd16b;
+}
+.gl-key.y {
+  background: #f7d23a;
+}
+.gl-key.b {
+  background: #3a6be8;
+  color: #fff;
+}
+.gl-fast button[data-playing] .gl-key {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.5);
+  outline: 3px solid #fff;
+}
+.gl-fast .add {
+  font-size: 22px;
+  color: #c7a983;
+  border: 2px dashed #8a6a4a;
+  border-radius: 9px;
+  padding: 8px;
+}
+.gl-foot {
+  margin-top: auto;
+  text-align: center;
+  font-size: 19px;
+  color: #c7a983;
+  padding-bottom: 4px;
+}
+
+.gl-talk small {
+  display: block;
+  font-size: 17px;
+  opacity: 0.75;
+  margin-top: 2px;
+}

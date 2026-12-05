@@ -1,21 +1,175 @@
-// Placeholder server: proves the release pipeline until the app replaces it.
-import index from "./client/index.html";
+/**
+ * Dickmaus TV's server: the web app, the station page, login links, voice buttons and the
+ * WebSocket hub. `bun src/main.ts links <origin> <name>...` prints personal login links.
+ */
+import { mkdirSync, readFileSync } from "node:fs";
+
+import { defaultIceServers, type IceServer } from "./core/Protocol.ts";
+import { makeAuth, stationName } from "./server/Auth.ts";
+import { makeHub, type SocketData } from "./server/Hub.ts";
+import { makeVoices, maxClipBytes } from "./server/Voices.ts";
+import { gypsyIcon } from "./web/art/icon.ts";
+import iconPng from "./web/art/icon.png" with { type: "file" };
+import index from "./web/index.html";
+import station from "./web/station.html";
+
+const env = process.env;
+const dataDir = env.DICKMAUS_DATA_DIR ?? `${process.cwd()}/.data`;
+mkdirSync(dataDir, { recursive: true });
+
+const secret = env.DICKMAUS_LOGIN_SECRET_FILE
+  ? new Uint8Array(readFileSync(env.DICKMAUS_LOGIN_SECRET_FILE))
+  : (console.warn("DICKMAUS_LOGIN_SECRET_FILE is not set; using an insecure development secret."),
+    new TextEncoder().encode("dickmaus-dev"));
+const auth = makeAuth(secret);
+
+if (process.argv[2] === "links") {
+  const [origin = "http://localhost:8790", ...names] = process.argv.slice(3);
+  for (const name of names) console.log(`${name.padEnd(10)} ${auth.linkFor(origin, name)}`);
+  process.exit(0);
+}
+
+const voices = await makeVoices(dataDir);
+/** Optional `ice.json` in the data directory: STUN/TURN servers handed to every client. */
+const iceFile = `${dataDir}/ice.json`;
+const iceServers = (): ReadonlyArray<IceServer> => {
+  try {
+    return JSON.parse(readFileSync(iceFile, "utf8")) as IceServer[];
+  } catch {
+    return defaultIceServers;
+  }
+};
+const hub = makeHub(voices, iceServers);
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), {
+    status,
+    headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
+  });
+const text = (value: FormDataEntryValue | null) => (typeof value === "string" ? value : "");
+const unauthorized = () =>
+  json({ error: "Bitte melde dich mit deinem persönlichen Link an." }, 401);
+
+const manifest = {
+  name: "Dickmaus TV",
+  short_name: "Dickmaus TV",
+  start_url: "/",
+  display: "standalone",
+  background_color: "#F1EBF8",
+  theme_color: "#E8408A",
+  icons: [
+    { src: "/icon.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    { src: "/icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any" },
+  ],
+};
 
 const server = Bun.serve({
-  hostname: Bun.env.DICKMAUS_HOST ?? "127.0.0.1",
-  port: Number(Bun.env.DICKMAUS_PORT ?? 8791),
+  hostname: env.DICKMAUS_HOST ?? "0.0.0.0",
+  port: Number(env.DICKMAUS_PORT ?? 8790),
+  development: env.DICKMAUS_DEV === "1",
+  maxRequestBodySize: maxClipBytes + 64 * 1024,
   routes: {
     "/": index,
+    "/station": station,
     "/healthz": new Response("ok"),
-    "/ws": (request, server) =>
-      server.upgrade(request) ? undefined : new Response("WebSocket erwartet", { status: 426 }),
-  },
-  websocket: {
-    message: (socket, message) => {
-      socket.send(message);
+    "/icon.svg": new Response(gypsyIcon, {
+      headers: { "content-type": "image/svg+xml", "cache-control": "max-age=86400" },
+    }),
+    "/icon.png": new Response(Bun.file(iconPng), {
+      headers: { "content-type": "image/png", "cache-control": "max-age=86400" },
+    }),
+    "/manifest.webmanifest": Response.json(manifest),
+
+    "/hallo/:name/:sig": (request) => {
+      const name = decodeURIComponent(request.params.name);
+      const token = `${name}.${request.params.sig}`;
+      const who = auth.verify(token);
+      if (!who)
+        return new Response("Dieser Link stimmt nicht. Frag nach einem neuen.", { status: 403 });
+      return new Response(null, {
+        status: 303,
+        headers: {
+          location: who.role === "station" ? "/station" : "/",
+          "set-cookie": auth.cookieFor(token),
+          "cache-control": "no-store",
+          "referrer-policy": "no-referrer",
+        },
+      });
+    },
+
+    "/api/me": (request) => {
+      const who = auth.identify(request);
+      return who ? json(who) : unauthorized();
+    },
+
+    "/api/voices": {
+      GET: (request) => (auth.identify(request) ? json(voices.list()) : unauthorized()),
+      POST: async (request) => {
+        const who = auth.identify(request);
+        if (!who || who.role !== "viewer") return unauthorized();
+        const form = await request.formData();
+        const file = form.get("file");
+        if (!(file instanceof Blob)) return json({ error: "Keine Aufnahme dabei." }, 400);
+        try {
+          const voice = await voices.add({
+            label: text(form.get("label")),
+            emoji: text(form.get("emoji")),
+            by: who.name,
+            file,
+          });
+          hub.voicesChanged();
+          return json(voice, 201);
+        } catch (error) {
+          return json(
+            { error: error instanceof Error ? error.message : "Speichern ging schief." },
+            400,
+          );
+        }
+      },
+    },
+
+    "/api/voices/:id": {
+      DELETE: async (request) => {
+        const who = auth.identify(request);
+        if (!who || who.role !== "viewer") return unauthorized();
+        const removed = await voices.remove(request.params.id);
+        if (removed) hub.voicesChanged();
+        return json({ removed });
+      },
+    },
+
+    "/api/voices/:id/audio": (request) => {
+      if (!auth.identify(request)) return unauthorized();
+      const voice = voices.find(request.params.id);
+      return voice
+        ? new Response(voices.file(voice), {
+            headers: {
+              "content-type": voice.mime,
+              "cache-control": "private, max-age=31536000, immutable",
+            },
+          })
+        : new Response("Gibt's nicht", { status: 404 });
+    },
+
+    "/ws": (request, server) => {
+      const who = auth.identify(request);
+      if (!who) return unauthorized();
+      const data: SocketData = { ...who, id: crypto.randomUUID(), talking: false, face: false };
+      return server.upgrade(request, { data })
+        ? undefined
+        : new Response("WebSocket erwartet", { status: 426 });
     },
   },
   fetch: () => new Response("Nicht gefunden", { status: 404 }),
+  websocket: {
+    data: {} as SocketData,
+    idleTimeout: 60,
+    open: hub.open,
+    message: hub.message,
+    close: hub.close,
+  },
 });
 
-console.log(`Dickmaus TV läuft auf ${server.url.href}`);
+console.log(
+  `Dickmaus TV listens on ${server.url} (data in ${dataDir}); station login name is "${stationName}".`,
+);

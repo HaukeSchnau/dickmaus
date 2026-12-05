@@ -1,0 +1,241 @@
+html,
+body {
+  background: #2a1426;
+  height: 100%;
+  overflow: hidden;
+  cursor: none;
+}
+.st {
+  position: fixed;
+  inset: 0;
+  color: #fff8fb;
+  font-family: Jost, sans-serif;
+  background: radial-gradient(ellipse at 50% 35%, #5a2a4c, #2a1426 70%);
+  transition: background 2s;
+  display: flex;
+  flex-direction: column;
+}
+/* In the dark the screen glows warm, a night light that also helps the camera. */
+.st[data-dark] {
+  background: radial-gradient(ellipse at 50% 40%, #ffe3c4, #e8b08a 75%);
+  color: #4a1c3e;
+}
+.st-setup {
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  text-align: center;
+  cursor: default;
+}
+.st-setup h1 {
+  font:
+    64px/1 Yesteryear,
+    cursive;
+  font-weight: 400;
+  color: #f489b9;
+  margin: 0;
+}
+.st-setup p {
+  font-size: 22px;
+  max-width: 640px;
+}
+.st-setup button {
+  font-size: 20px;
+  padding: 10px 22px;
+  border: 0;
+  border-radius: 99px;
+  background: #e8408a;
+  color: #fff;
+}
+
+.st-idle {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2vh;
+  padding-bottom: 18vh;
+}
+.st-clock {
+  font:
+    600 16vh/1 Jost,
+    sans-serif;
+  letter-spacing: -0.02em;
+  opacity: 0.9;
+}
+.st-line {
+  font:
+    600 6vh/1.1 Caveat,
+    cursive;
+  margin: 0;
+  color: #f7a3c8;
+}
+.st[data-dark] .st-line {
+  color: #a81e5e;
+}
+.st-talk {
+  font:
+    600 6.5vh/1.15 Caveat,
+    cursive;
+  display: flex;
+  align-items: center;
+  gap: 2vh;
+  background: rgba(255, 248, 251, 0.12);
+  padding: 1.5vh 4vh;
+  border-radius: 99px;
+  animation: st-pulse 1.2s ease-in-out infinite alternate;
+}
+.st-talk b {
+  color: #f489b9;
+}
+.st-wave {
+  font-size: 6vh;
+}
+@keyframes st-pulse {
+  to {
+    transform: scale(1.05);
+    background: rgba(255, 248, 251, 0.2);
+  }
+}
+
+.st-faces {
+  flex: 1;
+  display: flex;
+  gap: 1.5vw;
+  padding: 2vh 2vw 0;
+}
+.st-face {
+  flex: 1;
+  margin: 0;
+  position: relative;
+  border-radius: 3vh;
+  overflow: hidden;
+  border: 0.8vh solid #f489b9;
+  box-shadow: 0 0 0 0 rgba(244, 137, 185, 0.6);
+}
+.st-face[data-talking] {
+  animation: st-ring 1s ease-out infinite;
+}
+@keyframes st-ring {
+  to {
+    box-shadow: 0 0 0 2.5vh rgba(244, 137, 185, 0);
+  }
+}
+.st-face-video {
+  transform: scaleX(-1);
+}
+.st-face figcaption {
+  position: absolute;
+  left: 2vh;
+  bottom: 2vh;
+  font:
+    600 5vh/1 Caveat,
+    cursive;
+  background: rgba(42, 20, 38, 0.7);
+  padding: 0.6vh 2vh 1vh;
+  border-radius: 99px;
+}
+.st-banner {
+  position: absolute;
+  top: 3vh;
+  left: 50%;
+  transform: translateX(-50%);
+  font:
+    600 4.5vh/1 Caveat,
+    cursive;
+  background: #e8408a;
+  color: #fff;
+  padding: 1vh 3vh 1.4vh;
+  border-radius: 99px;
+}
+
+.st-skirt {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14vh;
+  background: var(--leo) 0 0 / 9vh;
+  border-top: 0.6vh solid #e8408a;
+  pointer-events: none;
+}
+.st[data-faces] .st-skirt {
+  display: none;
+}
+.st-gypsy {
+  position: absolute;
+  left: 50%;
+  bottom: 7vh;
+  width: 42vh;
+  transform: translateX(-50%);
+}
+.st-gypsy svg {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.st-gypsy .gy-tail {
+  transform-origin: 306px 110px;
+  animation: st-wag 3.2s ease-in-out infinite;
+}
+@keyframes st-wag {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  75%,
+  85%,
+  95% {
+    transform: rotate(14deg);
+  }
+  80%,
+  90% {
+    transform: rotate(-10deg);
+  }
+}
+
+.st-meta {
+  position: absolute;
+  left: 1.5vh;
+  top: 1.2vh;
+  font-size: 1.7vh;
+  opacity: 0.55;
+  display: flex;
+  align-items: center;
+  gap: 0.8vh;
+}
+.st-dot {
+  width: 1.2vh;
+  height: 1.2vh;
+  border-radius: 50%;
+  background: #aaa;
+}
+.st-dot.open {
+  background: #3fd16b;
+}
+.st-dot.offline {
+  background: #e8403a;
+}
+.st-preview {
+  position: absolute;
+  right: 1.5vh;
+  top: 1.5vh;
+  width: 30vh;
+  border-radius: 1.5vh;
+  overflow: hidden;
+  border: 0.3vh solid rgba(255, 255, 255, 0.6);
+  background: #000;
+}
+.st-preview video {
+  aspect-ratio: 16 / 9;
+  height: auto;
+}
+.st-preview span {
+  display: block;
+  font-size: 1.4vh;
+  padding: 0.5vh 1vh;
+  background: rgba(0, 0, 0, 0.7);
+  color: #fff;
+}

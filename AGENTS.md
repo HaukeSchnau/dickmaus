@@ -1,7 +1,37 @@
 # Dickmaus TV
 
 Watch the dog while you are out, and talk to her. A Bun server (`src/main.ts`) serves the web app,
-whose pages are React (`src/client/`), and a WebSocket at `/ws`.
+the station page and a WebSocket at `/ws`.
+
+## Layout
+
+- `src/core/`: everything that isn't a screen, platform-free on Effect: the wire protocol
+  (`Protocol.ts`), the reconnecting socket (`Signal.ts`), a phone's logic (`Viewer.ts`: watch, talk,
+  camera to the station, voice buttons), the station's logic (`Station.ts`) and the mood tracker
+  (`Activity.ts`). It uses only globals that browsers and `react-native-webrtc` both provide
+  (WebSocket, RTCPeerConnection, MediaStream, `navigator.mediaDevices`), so the Expo app in `mobile/`
+  imports it unchanged. Shared texts live in `Copy.ts`.
+- `src/server/`: login links (`Auth.ts`), the hub relaying WebRTC signals and messages (`Hub.ts`),
+  the recorded voice buttons in the data directory (`Voices.ts`).
+- `src/web/`: the React screens. `app.tsx` is the phone app with three switchable looks in
+  `themes/` (Snabbel-Sender, Gypsy-Glotze, Fell & Flecken), which only render a `ViewerState` and
+  call `ViewerActions`. `station.tsx` runs on the computer at home: camera, microphone, speakers,
+  and the screen the dog sees.
+
+## Login
+
+There are no accounts. A login link is `/hallo/<name>/<signature>`, an HMAC of the name with the
+login secret; opening it sets a cookie. The name `station` is the computer at home, every other name
+a person. Print links with `bun src/main.ts links <origin> <name>...` and the secret file in
+`DICKMAUS_LOGIN_SECRET_FILE`. Native apps send the token `<name>.<signature>` as
+`Authorization: Dickmaus <token>` or `?auth=<token>` on the socket.
+
+## WebRTC
+
+The station offers one connection to each phone that asks (`watch`), with its camera and microphone
+and a receiving slot each for the phone's voice and camera, so talking and the camera need no
+renegotiation. STUN/TURN servers come from the server in `welcome` (`ice.json` in the data
+directory, STUN only without it), so TURN can be added without an app update.
 
 - `devenv tasks run dickmaus:check` runs the gate: `vp check` (format, lint, types) and `vp test run`.
 - `devenv up` (or `project dev up` in managed development) runs the server with `bun --hot`.
