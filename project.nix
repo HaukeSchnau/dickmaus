@@ -58,8 +58,9 @@
       # microphone for itself), so the ingress adds neither.
       ingress = {
         compression = true;
-        # Voice clips are uploaded in one request of up to 5 MB, plus the form around them.
-        requestBodyMaxBytes = 6 * 1024 * 1024;
+        # One request each: voice clips (up to 5 MB) and the station's one-minute recordings
+        # (about 8 MB at 1 Mbit/s), with room to spare.
+        requestBodyMaxBytes = 64 * 1024 * 1024;
         # Open WebSockets (/ws) outlive a reload of the ingress by this long.
         streamCloseDelaySec = 300;
         responseHeaders = {

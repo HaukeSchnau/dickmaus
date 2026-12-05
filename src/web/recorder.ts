@@ -1,11 +1,11 @@
 /**
- * Records the station's camera and microphone in 30-second pieces and uploads each to the server,
+ * Records the station's camera and microphone in one-minute pieces and uploads each to the server,
  * which keeps them for a few days. A new piece starts before the old one stops, so nothing falls
  * between them. Without a camera (lid closed) it records nothing.
  */
 import type { StationMedia } from "../core/Station.ts";
 
-const pieceMs = 30_000;
+const pieceMs = 60_000;
 const types = [
   'video/mp4;codecs="avc1.4D401F,mp4a.40.2"',
   'video/mp4;codecs="avc1.42E01F,mp4a.40.2"',
@@ -62,7 +62,7 @@ export const startRecorder = (media: StationMedia) => {
     const stream = media.stream();
     const recorder = new MediaRecorder(stream, {
       mimeType,
-      videoBitsPerSecond: 700_000,
+      videoBitsPerSecond: 1_000_000,
       audioBitsPerSecond: 48_000,
     });
     const chunks: Blob[] = [];
