@@ -17,7 +17,7 @@ const blocks = (value: number, width = 14) => {
   return "█".repeat(full) + "░".repeat(width - full);
 };
 
-export const Glotze = ({ state, actions, now, openSettings }: ThemeProps) => {
+export const Glotze = ({ state, actions, now, openSettings, openFullscreen }: ThemeProps) => {
   const live = hasPicture(state);
   const level = barometer(state.status);
   const company = companyLine(state);
@@ -36,7 +36,14 @@ export const Glotze = ({ state, actions, now, openSettings }: ThemeProps) => {
       <div className="gl-tv">
         <div className="gl-screen">
           {live ? (
-            <LiveVideo stream={state.stream} muted={!state.listening || state.talking} />
+            <button
+              type="button"
+              className="dm-picture"
+              onClick={openFullscreen}
+              aria-label="Vollbild"
+            >
+              <LiveVideo stream={state.stream} muted={!state.listening || state.talking} />
+            </button>
           ) : (
             <div className="gl-testcard">
               <div className="gl-bars">
@@ -55,6 +62,16 @@ export const Glotze = ({ state, actions, now, openSettings }: ThemeProps) => {
             </div>
           )}
           <span className="gl-ch">{live ? "KANAL 1" : "KANAL –"}</span>
+          {live && (
+            <button
+              type="button"
+              className="dm-fs-btn gl-fs"
+              onClick={openFullscreen}
+              aria-label="Vollbild"
+            >
+              ⛶
+            </button>
+          )}
           {state.selfView && (
             <div className="dm-self">
               <LiveVideo stream={state.selfView} muted />

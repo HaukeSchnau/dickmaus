@@ -11,6 +11,8 @@ export interface ThemeProps {
   readonly actions: ViewerActions;
   readonly now: number;
   readonly openSettings: (tab?: "voices" | "look") => void;
+  /** The picture on the whole screen. */
+  readonly openFullscreen: () => void;
 }
 
 export const LiveVideo = ({
@@ -35,12 +37,31 @@ export const LiveVideo = ({
   return <video ref={ref} className={className} autoPlay playsInline muted={muted} />;
 };
 
-/** Press and hold: start on down, stop on up, cancel or leaving the button. */
+/** How long a finger rests on the button before it counts as talking, not a brush past it. */
+export const holdDelayMs = 120;
+
+/**
+ * Press and hold: starts once the finger has rested a moment without moving, stops on release,
+ * cancel or leaving the window. A quick brush or a scroll that starts on the button does nothing.
+ */
 export const useHold = (start: () => void, stop: () => void) => {
-  const held = useRef(false);
+  const state = useRef<{
+    timer: ReturnType<typeof setTimeout> | null;
+    active: boolean;
+    x: number;
+    y: number;
+  }>({
+    timer: null,
+    active: false,
+    x: 0,
+    y: 0,
+  });
   const end = () => {
-    if (!held.current) return;
-    held.current = false;
+    const h = state.current;
+    if (h.timer) clearTimeout(h.timer);
+    h.timer = null;
+    if (!h.active) return;
+    h.active = false;
     stop();
   };
   useEffect(() => {
@@ -54,9 +75,20 @@ export const useHold = (start: () => void, stop: () => void) => {
   return {
     onPointerDown: (event: PointerEvent) => {
       event.preventDefault();
-      held.current = true;
-      navigator.vibrate?.(15);
-      start();
+      const h = state.current;
+      h.x = event.clientX;
+      h.y = event.clientY;
+      if (h.timer) clearTimeout(h.timer);
+      h.timer = setTimeout(() => {
+        h.timer = null;
+        h.active = true;
+        navigator.vibrate?.(15);
+        start();
+      }, holdDelayMs);
+    },
+    onPointerMove: (event: PointerEvent) => {
+      const h = state.current;
+      if (h.timer && Math.hypot(event.clientX - h.x, event.clientY - h.y) > 12) end();
     },
     onPointerCancel: end,
     onContextMenu: (event: { preventDefault: () => void }) => event.preventDefault(),

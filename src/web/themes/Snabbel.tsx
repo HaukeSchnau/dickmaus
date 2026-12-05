@@ -14,7 +14,7 @@ import { gypsySvg, leopard } from "../art/gypsy.ts";
 import { LiveVideo, TalkButton, type ThemeProps, VoiceButtons } from "../parts.tsx";
 import "./snabbel.css";
 
-export const Snabbel = ({ state, actions, now, openSettings }: ThemeProps) => {
+export const Snabbel = ({ state, actions, now, openSettings, openFullscreen }: ThemeProps) => {
   const [wag, setWag] = useState(0);
   const gypsy = useMemo(() => gypsySvg("sn"), []);
   const live = hasPicture(state);
@@ -41,7 +41,14 @@ export const Snabbel = ({ state, actions, now, openSettings }: ThemeProps) => {
       <div className="sn-polaroid">
         <div className="sn-photo">
           {live ? (
-            <LiveVideo stream={state.stream} muted={!state.listening || state.talking} />
+            <button
+              type="button"
+              className="dm-picture"
+              onClick={openFullscreen}
+              aria-label="Vollbild"
+            >
+              <LiveVideo stream={state.stream} muted={!state.listening || state.talking} />
+            </button>
           ) : (
             <div className="sn-off">
               <span>📺</span>
@@ -54,6 +61,16 @@ export const Snabbel = ({ state, actions, now, openSettings }: ThemeProps) => {
             </div>
           )}
           {live && <span className="sn-live">● LIVE</span>}
+          {live && (
+            <button
+              type="button"
+              className="dm-fs-btn"
+              onClick={openFullscreen}
+              aria-label="Vollbild"
+            >
+              ⛶
+            </button>
+          )}
           {live && (
             <button
               type="button"

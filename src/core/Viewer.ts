@@ -98,6 +98,18 @@ export const ViewerLive = Layer.effect(
     let mic: MediaStreamTrack | null = null;
     let cam: MediaStreamTrack | null = null;
     let micStopTimer: ReturnType<typeof setTimeout> | null = null;
+    /** The sound and picture from home, while connected. */
+    let remote: MediaStream | null = null;
+
+    /**
+     * Whether you hear home: only after "Ton an", and never while you talk. Set on the track itself,
+     * because React Native plays incoming audio the moment it arrives; a muted <video> on the web
+     * alone would not cover the native apps.
+     */
+    const hearing = () => get().listening && !get().talking;
+    const applyHearing = () => {
+      for (const track of remote?.getAudioTracks() ?? []) track.enabled = hearing();
+    };
     let watchTimer: ReturnType<typeof setTimeout> | null = null;
 
     const senderFor = (kind: "audio" | "video") =>
@@ -107,6 +119,7 @@ export const ViewerLive = Layer.effect(
     const closePeer = () => {
       pc?.close();
       pc = null;
+      remote = null;
       pendingCandidates = [];
     };
 
@@ -127,7 +140,10 @@ export const ViewerLive = Layer.effect(
       const peer = new RTCPeerConnection({ iceServers: iceServers as RTCIceServer[] });
       pc = peer;
       const stream = new MediaStream();
+      remote = stream;
       peer.ontrack = (event) => {
+        // Silent until you ask for sound, from the very first packet.
+        if (event.track.kind === "audio") event.track.enabled = hearing();
         stream.addTrack(event.track);
         update((s) => ({ ...s, stream }));
       };
@@ -241,6 +257,7 @@ export const ViewerLive = Layer.effect(
       talkStart: () => {
         if (get().talking) return;
         update((s) => ({ ...s, talking: true, talkError: null }));
+        applyHearing();
         if (micStopTimer) clearTimeout(micStopTimer);
         send({ _tag: "talk", on: true });
         const attach = (track: MediaStreamTrack) => {
@@ -259,14 +276,17 @@ export const ViewerLive = Layer.effect(
             })
             .catch(() => {
               update((s) => ({ ...s, talking: false, talkError: "Kein Mikrofon erlaubt" }));
+              applyHearing();
               send({ _tag: "talk", on: false });
             });
       },
       talkStop: () => {
         if (!get().talking) return;
         update((s) => ({ ...s, talking: false }));
+        applyHearing();
         send({ _tag: "talk", on: false });
-        // Keep the microphone a little while: a second press right after starts instantly.
+        // Keep the microphone a moment: a second press right after starts instantly. Not longer,
+        // so the phone's microphone indicator goes off soon after you let go.
         setTimeout(() => {
           if (!get().talking)
             talkSender()
@@ -276,10 +296,13 @@ export const ViewerLive = Layer.effect(
         micStopTimer = setTimeout(() => {
           mic?.stop();
           mic = null;
-        }, 20_000);
+        }, 4_000);
       },
       playVoice: (voiceId) => send({ _tag: "play", voiceId }),
-      setListening: (on) => update((s) => ({ ...s, listening: on })),
+      setListening: (on) => {
+        update((s) => ({ ...s, listening: on }));
+        applyHearing();
+      },
       setCamera: (on) => {
         if (on === get().camera) return;
         if (!on) {

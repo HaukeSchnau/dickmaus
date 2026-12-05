@@ -44,6 +44,9 @@ export const TalkButton = ({
 }) => (
   <Pressable
     disabled={!state.stationOnline}
+    // Talking starts after the finger rests a moment, so a scroll that begins on the button
+    // doesn't open the microphone and ring the chime at home.
+    unstable_pressDelay={120}
     onPressIn={() => {
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
       actions.talkStart();

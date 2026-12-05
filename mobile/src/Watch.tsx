@@ -49,11 +49,7 @@ const Watching = ({ viewer, login, onLogout }: { viewer: Viewer["Service"]; logi
     void SecureStore.setItemAsync(themeKey, id);
   }, []);
 
-  // The sound from home plays by itself in React Native; "Ton aus" and talking mute it.
-  useEffect(() => {
-    const stream = state.stream as unknown as { getAudioTracks: () => Array<{ enabled: boolean }> } | null;
-    for (const track of stream?.getAudioTracks() ?? []) track.enabled = state.listening && !state.talking;
-  }, [state.stream, state.listening, state.talking]);
+  // Whether you hear home is decided in the core (Viewer.ts), on the audio track itself.
 
   // Back from the background: a stale picture gets a fresh connection.
   useEffect(() => {

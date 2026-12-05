@@ -1,6 +1,6 @@
 /** The phone app in the browser: log in by link, connect, and render the chosen theme. */
 import { Effect, Layer, ManagedRuntime } from "effect";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import type { ThemeId } from "../core/Copy.ts";
@@ -9,6 +9,7 @@ import { Viewer, ViewerLive } from "../core/Viewer.ts";
 import { me, socketUrl } from "./api.ts";
 import { addHeadLinks } from "./head.ts";
 import { gypsySvg } from "./art/gypsy.ts";
+import { Fullscreen } from "./Fullscreen.tsx";
 import { SettingsSheet, type ThemeProps } from "./parts.tsx";
 import { Fell } from "./themes/Fell.tsx";
 import { Glotze } from "./themes/Glotze.tsx";
@@ -34,6 +35,8 @@ const Watching = ({ viewer }: { viewer: Viewer["Service"] }) => {
     open: false,
     tab: "voices",
   });
+  const [fullscreen, setFullscreen] = useState(false);
+  const closeFullscreen = useCallback(() => setFullscreen(false), []);
   const setTheme = (id: ThemeId) => {
     localStorage.setItem("dm-theme", id);
     setThemeState(id);
@@ -71,7 +74,17 @@ const Watching = ({ viewer }: { viewer: Viewer["Service"] }) => {
         actions={viewer.actions}
         now={now}
         openSettings={(tab = "voices") => setSettings({ open: true, tab })}
+        openFullscreen={() => setFullscreen(true)}
       />
+      {fullscreen && (
+        <Fullscreen
+          state={state}
+          actions={viewer.actions}
+          now={now}
+          theme={theme}
+          onClose={closeFullscreen}
+        />
+      )}
       <SettingsSheet
         key={`${settings.open}-${settings.tab}`}
         open={settings.open}

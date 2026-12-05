@@ -54,7 +54,7 @@ const Gauge = ({ value }: { value: number }) => {
   );
 };
 
-export const Fell = ({ state, actions, now, openSettings }: ThemeProps) => {
+export const Fell = ({ state, actions, now, openSettings, openFullscreen }: ThemeProps) => {
   const live = hasPicture(state);
   const level = barometer(state.status);
   const company = companyLine(state);
@@ -84,7 +84,14 @@ export const Fell = ({ state, actions, now, openSettings }: ThemeProps) => {
 
       <div className="fe-feed">
         {live ? (
-          <LiveVideo stream={state.stream} muted={!state.listening || state.talking} />
+          <button
+            type="button"
+            className="dm-picture"
+            onClick={openFullscreen}
+            aria-label="Vollbild"
+          >
+            <LiveVideo stream={state.stream} muted={!state.listening || state.talking} />
+          </button>
         ) : (
           <div className="fe-off">
             <span>🐶</span>
@@ -97,6 +104,16 @@ export const Fell = ({ state, actions, now, openSettings }: ThemeProps) => {
           </div>
         )}
         {live && <span className="fe-live">live</span>}
+        {live && (
+          <button
+            type="button"
+            className="dm-fs-btn"
+            onClick={openFullscreen}
+            aria-label="Vollbild"
+          >
+            ⛶
+          </button>
+        )}
         {live && (
           <button
             type="button"
