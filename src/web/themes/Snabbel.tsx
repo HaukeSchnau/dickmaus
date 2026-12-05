@@ -5,12 +5,13 @@ import {
   barometer,
   barometerWord,
   companyLine,
-  moodEmoji,
   moodLine,
   offlineLine,
   hasPicture,
 } from "../../core/Copy.ts";
 import { gypsySvg, leopard } from "../art/gypsy.ts";
+import { moodIcon, voiceIcon } from "../art/icons.ts";
+import { Icon } from "../Icon.tsx";
 import { LiveVideo, TalkButton, type ThemeProps, VoiceButtons } from "../parts.tsx";
 import "./snabbel.css";
 
@@ -41,7 +42,7 @@ export const Snabbel = ({
           onClick={() => openSettings("look")}
           aria-label="Einstellungen"
         >
-          🎀
+          <Icon name="bow" size={26} />
         </button>
       </header>
 
@@ -58,7 +59,7 @@ export const Snabbel = ({
             </button>
           ) : (
             <div className="sn-off">
-              <span>📺</span>
+              <Icon name="tv" size={44} className="sn-off-icon" />
               <p>{offlineLine(state, "snabbel")}</p>
               {state.video === "failed" && (
                 <button type="button" onClick={actions.rewatch}>
@@ -67,7 +68,11 @@ export const Snabbel = ({
               )}
             </div>
           )}
-          {live && <span className="sn-live">● LIVE</span>}
+          {live && (
+            <span className="sn-live">
+              <i className="dm-dot" /> LIVE
+            </span>
+          )}
           {live && (
             <button
               type="button"
@@ -75,7 +80,7 @@ export const Snabbel = ({
               onClick={openFullscreen}
               aria-label="Vollbild"
             >
-              ⛶
+              <Icon name="expand" size={20} />
             </button>
           )}
           <button
@@ -84,7 +89,7 @@ export const Snabbel = ({
             onClick={openReplay}
             aria-label="Rückblick"
           >
-            ⏪
+            <Icon name="history" size={20} />
           </button>
           {live && (
             <button
@@ -92,7 +97,13 @@ export const Snabbel = ({
               className="sn-sound"
               onClick={() => actions.setListening(!state.listening)}
             >
-              {state.listening ? "🔊" : "🔇 Ton an"}
+              {state.listening ? (
+                <Icon name="sound" size={18} />
+              ) : (
+                <>
+                  <Icon name="soundOff" size={18} /> Ton an
+                </>
+              )}
             </button>
           )}
           {state.selfView && (
@@ -102,9 +113,13 @@ export const Snabbel = ({
           )}
         </div>
         <p className="sn-caption">
-          {state.status ? moodEmoji[state.status.mood] : "🐾"}{" "}
+          <Icon
+            name={state.status ? moodIcon[state.status.mood] : "paw"}
+            size={22}
+            className="sn-mood"
+          />
           {moodLine("snabbel", state.status, now)}
-          {state.status?.dark && " · 🌙 ganz schön dunkel"}
+          {state.status?.dark && state.status.camera && " · ganz schön dunkel"}
         </p>
       </div>
 
@@ -124,7 +139,12 @@ export const Snabbel = ({
 
       <div className="sn-controls">
         <TalkButton state={state} actions={actions} className="sn-talk">
-          {(talking) => (talking ? "🎙 Sie hört dich …" : "🎙 Gedrückt halten & reden")}
+          {(talking) => (
+            <>
+              <Icon name="mic" size={22} />{" "}
+              {talking ? "Sie hört dich …" : "Gedrückt halten & reden"}
+            </>
+          )}
         </TalkButton>
         <button
           type="button"
@@ -134,7 +154,7 @@ export const Snabbel = ({
           onClick={() => actions.setCamera(!state.camera)}
           aria-label={state.camera ? "Kamera aus" : "Kamera an"}
         >
-          {state.camera ? "📷" : "📷"}
+          <Icon name={state.camera ? "camera" : "cameraOff"} size={24} />
           <small>{state.camera ? "an" : "aus"}</small>
         </button>
       </div>
@@ -147,10 +167,14 @@ export const Snabbel = ({
         actions={actions}
         className="sn-chips"
         onAdd={() => openSettings("voices")}
-        addLabel="＋ Neuer Knopf"
+        addLabel={
+          <>
+            <Icon name="plus" size={16} /> Neuer Knopf
+          </>
+        }
         render={(voice, _i, playing) => (
           <>
-            {playing ? "▶" : voice.emoji} {voice.label}
+            <Icon name={playing ? "sound" : voiceIcon(voice.emoji)} size={17} /> {voice.label}
             <i>{voice.by}</i>
           </>
         )}
@@ -171,7 +195,7 @@ export const Snabbel = ({
         />
         {wag > 0 && (
           <span className="sn-hearts" key={`h${wag}`}>
-            💕
+            <Icon name="heart" size={26} />
           </span>
         )}
       </footer>

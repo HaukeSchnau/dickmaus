@@ -18,7 +18,7 @@ const extensions: Record<string, string> = {
 export const maxClipBytes = 5 * 1024 * 1024;
 
 const graphemes = new Intl.Segmenter("de", { granularity: "grapheme" });
-/** One emoji, even one made of several code points like 🛋️. */
+/** One emoji (buttons from before icons), even one made of several code points. */
 const firstGrapheme = (text: string) =>
   graphemes.segment(text.trim())[Symbol.iterator]().next().value?.segment ?? "";
 
@@ -44,7 +44,9 @@ export const makeVoices = async (dataDir: string) => {
       const voice: Voice = {
         id: crypto.randomUUID().slice(0, 12),
         label: input.label.trim().slice(0, 40) || "Ohne Titel",
-        emoji: firstGrapheme(input.emoji) || "🐾",
+        emoji: /^[a-z][A-Za-z]{1,15}$/.test(input.emoji)
+          ? input.emoji
+          : firstGrapheme(input.emoji) || "paw",
         by: input.by,
         mime,
         createdAt: Date.now(),

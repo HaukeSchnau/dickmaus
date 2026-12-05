@@ -7,12 +7,13 @@ import { Effect, Layer, ManagedRuntime } from "effect";
 import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 
-import { moodEmoji } from "../core/Copy.ts";
 import { SignalLive } from "../core/Signal.ts";
 import { Station, StationLive, StationMediaTag } from "../core/Station.ts";
 import { me, socketUrl } from "./api.ts";
 import { addHeadLinks } from "./head.ts";
 import { gypsySvg, leopard } from "./art/gypsy.ts";
+import { moodIcon } from "./art/icons.ts";
+import { Icon } from "./Icon.tsx";
 import { LiveVideo } from "./parts.tsx";
 import { startRecorder } from "./recorder.ts";
 import { openStationMedia } from "./stationMedia.ts";
@@ -64,12 +65,12 @@ const Screen = ({ station, preview }: { station: Station["Service"]; preview: Me
           </div>
           {state.talkers.length > 0 ? (
             <div className="st-talk">
-              <span className="st-wave">🔊</span>
+              <Icon name="sound" size={64} className="st-wave" />
               <b>{state.talkers.join(" & ")}</b> spricht mit dir, Snabbel!
             </div>
           ) : playing ? (
             <div className="st-talk">
-              <span className="st-wave">💌</span>
+              <Icon name="envelope" size={64} className="st-wave" />
               Nachricht von <b>{playing.by}</b>
             </div>
           ) : (
@@ -81,7 +82,9 @@ const Screen = ({ station, preview }: { station: Station["Service"]; preview: Me
       )}
 
       {faces.length > 0 && state.talkers.length > 0 && (
-        <div className="st-banner">🔊 {state.talkers.join(" & ")} spricht mit dir</div>
+        <div className="st-banner">
+          <Icon name="sound" size={34} /> {state.talkers.join(" & ")} spricht mit dir
+        </div>
       )}
 
       <footer className="st-skirt">
@@ -95,8 +98,13 @@ const Screen = ({ station, preview }: { station: Station["Service"]; preview: Me
             ? `${watchers.join(", ")} schaut zu`
             : "auf Sendung"
           : "keine Verbindung"}
-        {state.status &&
-          ` · ${moodEmoji[state.status.mood]} ${Math.round(state.status.activity * 100)}%`}
+        {state.status && (
+          <>
+            {" · "}
+            <Icon name={moodIcon[state.status.mood]} size={14} />{" "}
+            {Math.round(state.status.activity * 100)}%
+          </>
+        )}
       </aside>
       {showPreview && camera && (
         <div className="st-preview">

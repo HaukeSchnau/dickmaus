@@ -1,5 +1,6 @@
 /** Look B, Gypsy-Glotze: an old wooden telly with teletext; the voice buttons are the remote's colour keys. */
 import { barometer, companyLine, moodLine, offlineLine, hasPicture } from "../../core/Copy.ts";
+import { Icon } from "../Icon.tsx";
 import { LiveVideo, TalkButton, type ThemeProps, VoiceButtons } from "../parts.tsx";
 import "./glotze.css";
 
@@ -76,7 +77,7 @@ export const Glotze = ({
               onClick={openFullscreen}
               aria-label="Vollbild"
             >
-              ⛶
+              <Icon name="expand" size={20} />
             </button>
           )}
           <button
@@ -85,7 +86,7 @@ export const Glotze = ({
             onClick={openReplay}
             aria-label="Rückblick"
           >
-            ⏪
+            <Icon name="history" size={20} />
           </button>
           {state.selfView && (
             <div className="dm-self">
@@ -142,10 +143,13 @@ export const Glotze = ({
       <TalkButton state={state} actions={actions} className="gl-talk">
         {(talking) =>
           talking ? (
-            "● AUF SENDUNG"
+            <>
+              <i className="dm-dot gl-dot" /> AUF SENDUNG
+            </>
           ) : (
             <>
-              ▶ SPRECHEN<small>GEDRUECKT HALTEN</small>
+              <Icon name="mic" size={26} className="gl-talk-icon" /> SPRECHEN
+              <small>GEDRUECKT HALTEN</small>
             </>
           )
         }
@@ -162,7 +166,7 @@ export const Glotze = ({
         addLabel="+ NEUE TASTE"
         render={(voice, i, playing) => (
           <span className={`gl-key ${keyColours[i % 4]}`}>
-            {playing ? "▶ " : ""}
+            {playing && <Icon name="sound" size={18} className="gl-key-icon" />}
             {voice.label}
           </span>
         )}

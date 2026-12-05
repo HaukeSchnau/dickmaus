@@ -19,6 +19,7 @@ import {
   type ReplayData,
   slices,
 } from "../core/Replay.ts";
+import { Icon } from "./Icon.tsx";
 import "./styles/replay.css";
 
 const sliceCount = 120;
@@ -133,11 +134,13 @@ export const Replay = ({ theme, onClose }: { theme: ThemeId; onClose: () => void
     <div className={`rp rp-${theme}`}>
       <div className="rp-top">
         <button type="button" className="rp-btn" onClick={onClose} aria-label="Zurück">
-          ✕
+          <Icon name="close" size={22} />
         </button>
-        <span className="rp-title">⏪ Rückblick</span>
+        <span className="rp-title">
+          <Icon name="history" size={20} /> Rückblick
+        </span>
         <button type="button" className="rp-btn rp-live" onClick={onClose}>
-          ● LIVE
+          <i className="dm-dot" /> LIVE
         </button>
       </div>
 
@@ -166,7 +169,7 @@ export const Replay = ({ theme, onClose }: { theme: ThemeId; onClose: () => void
 
       <div className="rp-controls">
         <button type="button" className="rp-btn" onClick={() => pos !== null && seek(pos - 10_000)}>
-          −10 s
+          <Icon name="back" size={18} /> 10 s
         </button>
         <button
           type="button"
@@ -174,10 +177,10 @@ export const Replay = ({ theme, onClose }: { theme: ThemeId; onClose: () => void
           onClick={togglePlay}
           aria-label={playing ? "Pause" : "Abspielen"}
         >
-          {playing ? "❚❚" : "▶"}
+          <Icon name={playing ? "pause" : "play"} size={22} />
         </button>
         <button type="button" className="rp-btn" onClick={() => pos !== null && seek(pos + 10_000)}>
-          +10 s
+          10 s <Icon name="forward" size={18} />
         </button>
         <button
           type="button"
@@ -185,7 +188,7 @@ export const Replay = ({ theme, onClose }: { theme: ThemeId; onClose: () => void
           disabled={lively === null}
           onClick={() => lively !== null && seek(lively)}
         >
-          ⚡ nächster Arschkram
+          <Icon name="bolt" size={18} /> nächster Arschkram
         </button>
       </div>
 

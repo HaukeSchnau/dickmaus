@@ -1,10 +1,12 @@
 /** Pieces every theme uses: the video, hold-to-talk, and the settings sheet. */
 import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
-import { type ThemeId, themes, voiceEmojis } from "../core/Copy.ts";
+import { type ThemeId, themes } from "../core/Copy.ts";
 import type { Voice } from "../core/Protocol.ts";
 import type { ViewerActions, ViewerState } from "../core/Viewer.ts";
 import { deleteVoice, uploadVoice } from "./api.ts";
+import { voiceIcon, voiceIcons } from "./art/icons.ts";
+import { Icon } from "./Icon.tsx";
 
 export interface ThemeProps {
   readonly state: ViewerState;
@@ -171,7 +173,7 @@ const Recorder = ({ onSaved }: { onSaved: () => void }) => {
   const [phase, setPhase] = useState<"idle" | "recording" | "done" | "saving">("idle");
   const [clip, setClip] = useState<Blob | null>(null);
   const [label, setLabel] = useState("");
-  const [emoji, setEmoji] = useState("🐾");
+  const [emoji, setEmoji] = useState<string>("paw");
   const [error, setError] = useState<string | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -234,25 +236,26 @@ const Recorder = ({ onSaved }: { onSaved: () => void }) => {
         />
       </label>
       <div className="dm-emojis">
-        {voiceEmojis.map((e) => (
+        {voiceIcons.map((e) => (
           <button
             key={e}
             type="button"
             data-on={e === emoji || undefined}
             onClick={() => setEmoji(e)}
+            aria-label={e}
           >
-            {e}
+            <Icon name={e} size={22} />
           </button>
         ))}
       </div>
       <div className="dm-rec-row">
         {phase === "recording" ? (
           <button type="button" className="dm-rec on" onClick={stop}>
-            ■ Stopp
+            <Icon name="stopSquare" size={16} /> Stopp
           </button>
         ) : (
           <button type="button" className="dm-rec" onClick={start} disabled={phase === "saving"}>
-            ● {clip ? "Nochmal aufnehmen" : "Aufnehmen"}
+            <Icon name="record" size={16} /> {clip ? "Nochmal aufnehmen" : "Aufnehmen"}
           </button>
         )}
         {url && phase !== "recording" && <audio src={url} controls />}
@@ -310,7 +313,7 @@ export const SettingsSheet = ({
             Aussehen
           </button>
           <button type="button" className="dm-close" onClick={onClose} aria-label="Schließen">
-            ✕
+            <Icon name="close" size={20} />
           </button>
         </div>
         {current === "look" ? (
@@ -336,7 +339,8 @@ export const SettingsSheet = ({
                 {state.voices.map((v) => (
                   <li key={v.id}>
                     <span>
-                      {v.emoji} {v.label} <small>von {v.by}</small>
+                      <Icon name={voiceIcon(v.emoji)} size={18} /> {v.label}{" "}
+                      <small>von {v.by}</small>
                     </span>
                     <button
                       type="button"
@@ -345,7 +349,7 @@ export const SettingsSheet = ({
                         if (confirm(`„${v.label}“ löschen?`)) deleteVoice(v.id).catch(() => {});
                       }}
                     >
-                      🗑
+                      <Icon name="trash" size={19} />
                     </button>
                   </li>
                 ))}

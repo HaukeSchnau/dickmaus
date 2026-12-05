@@ -4,7 +4,9 @@
  */
 import { useEffect, useRef, useState } from "react";
 
-import { hasPicture, moodEmoji, moodLine, offlineLine, type ThemeId } from "../core/Copy.ts";
+import { hasPicture, moodLine, offlineLine, type ThemeId } from "../core/Copy.ts";
+import { moodIcon, voiceIcon } from "./art/icons.ts";
+import { Icon } from "./Icon.tsx";
 import { LiveVideo, TalkButton, type ThemeProps } from "./parts.tsx";
 import "./styles/fullscreen.css";
 
@@ -70,17 +72,24 @@ export const Fullscreen = ({
       )}
       <div className="fs-top">
         <button type="button" className="fs-btn" onClick={onClose} aria-label="Vollbild schließen">
-          ✕
+          <Icon name="close" size={22} />
         </button>
         <span className="fs-mood">
-          {state.status ? moodEmoji[state.status.mood] : "🐾"} {moodLine(theme, state.status, now)}
+          <Icon name={state.status ? moodIcon[state.status.mood] : "paw"} size={18} />{" "}
+          {moodLine(theme, state.status, now)}
         </span>
         <button
           type="button"
           className="fs-btn"
           onClick={() => actions.setListening(!state.listening)}
         >
-          {state.listening ? "🔊" : "🔇 Ton an"}
+          {state.listening ? (
+            <Icon name="sound" size={20} />
+          ) : (
+            <>
+              <Icon name="soundOff" size={20} /> Ton an
+            </>
+          )}
         </button>
       </div>
       <div className="fs-bottom">
@@ -94,7 +103,7 @@ export const Fullscreen = ({
               disabled={!state.stationOnline}
               onClick={() => actions.playVoice(voice.id)}
             >
-              {voice.emoji} {voice.label}
+              <Icon name={voiceIcon(voice.emoji)} size={17} /> {voice.label}
             </button>
           ))}
         </div>
@@ -106,10 +115,10 @@ export const Fullscreen = ({
           onClick={() => actions.setCamera(!state.camera)}
           aria-label={state.camera ? "Kamera aus" : "Kamera an"}
         >
-          📷
+          <Icon name={state.camera ? "camera" : "cameraOff"} size={22} />
         </button>
         <TalkButton state={state} actions={actions} className="fs-talk">
-          {(talking) => (talking ? "🎙" : "🎙")}
+          {() => <Icon name="mic" size={32} />}
         </TalkButton>
       </div>
     </div>

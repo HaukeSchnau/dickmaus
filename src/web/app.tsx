@@ -10,6 +10,7 @@ import { me, socketUrl } from "./api.ts";
 import { addHeadLinks } from "./head.ts";
 import { gypsySvg } from "./art/gypsy.ts";
 import { Fullscreen } from "./Fullscreen.tsx";
+import { Icon } from "./Icon.tsx";
 import { Replay } from "./Replay.tsx";
 import { SettingsSheet, type ThemeProps } from "./parts.tsx";
 import { Fell } from "./themes/Fell.tsx";
@@ -147,7 +148,12 @@ const Root = () => {
     return null;
   }
   if (who === "none") return <NeedsLink />;
-  if (!viewer) return <div className="dm-app theme-snabbel dm-loading">🐾</div>;
+  if (!viewer)
+    return (
+      <div className="dm-app theme-snabbel dm-loading">
+        <Icon name="paw" size={48} />
+      </div>
+    );
   return <Watching viewer={viewer} />;
 };
 

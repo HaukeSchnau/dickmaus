@@ -1,0 +1,26 @@
+/** One of Dickmaus TV's icons, inline, in the text colour. Each look styles `.dm-icon`'s stroke. */
+import { type IconName, icons } from "./art/icons.ts";
+
+export const Icon = ({
+  name,
+  size = 20,
+  className,
+}: {
+  name: IconName;
+  size?: number;
+  className?: string;
+}) => (
+  <svg
+    className={`dm-icon${className ? ` ${className}` : ""}`}
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    aria-hidden="true"
+    dangerouslySetInnerHTML={{ __html: icons[name] }}
+  />
+);

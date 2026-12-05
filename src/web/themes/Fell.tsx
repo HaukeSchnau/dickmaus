@@ -3,11 +3,13 @@ import {
   barometer,
   barometerWord,
   companyLine,
-  moodEmoji,
   moodLine,
   offlineLine,
   hasPicture,
 } from "../../core/Copy.ts";
+import { gypsySvg } from "../art/gypsy.ts";
+import { moodIcon, voiceIcon } from "../art/icons.ts";
+import { Icon } from "../Icon.tsx";
 import { LiveVideo, TalkButton, type ThemeProps, VoiceButtons } from "../parts.tsx";
 import "./fell.css";
 
@@ -85,7 +87,7 @@ export const Fell = ({
           onClick={() => openSettings("look")}
           aria-label="Einstellungen"
         >
-          🦴
+          <Icon name="bone" size={24} />
         </button>
       </header>
 
@@ -101,7 +103,10 @@ export const Fell = ({
           </button>
         ) : (
           <div className="fe-off">
-            <span>🐶</span>
+            <span
+              className="fe-off-gypsy"
+              dangerouslySetInnerHTML={{ __html: gypsySvg("fo", false) }}
+            />
             <p>{offlineLine(state, "fell")}</p>
             {state.video === "failed" && (
               <button type="button" onClick={actions.rewatch}>
@@ -118,7 +123,7 @@ export const Fell = ({
             onClick={openFullscreen}
             aria-label="Vollbild"
           >
-            ⛶
+            <Icon name="expand" size={20} />
           </button>
         )}
         <button
@@ -127,7 +132,7 @@ export const Fell = ({
           onClick={openReplay}
           aria-label="Rückblick"
         >
-          ⏪
+          <Icon name="history" size={20} />
         </button>
         {live && (
           <button
@@ -135,7 +140,13 @@ export const Fell = ({
             className="fe-sound"
             onClick={() => actions.setListening(!state.listening)}
           >
-            {state.listening ? "🔊" : "🔇 Ton"}
+            {state.listening ? (
+              <Icon name="sound" size={18} />
+            ) : (
+              <>
+                <Icon name="soundOff" size={18} /> Ton
+              </>
+            )}
           </button>
         )}
         {state.selfView && (
@@ -146,7 +157,9 @@ export const Fell = ({
       </div>
 
       <div className="fe-status">
-        <span className="fe-emoji">{state.status ? moodEmoji[state.status.mood] : "🐾"}</span>
+        <span className="fe-emoji">
+          <Icon name={state.status ? moodIcon[state.status.mood] : "paw"} size={28} />
+        </span>
         <span>
           <b>{moodLine("fell", state.status, now)}</b>
           {state.status?.dark && <small> · es ist dunkel bei ihr</small>}
@@ -183,7 +196,8 @@ export const Fell = ({
           disabled={!state.stationOnline}
           onClick={() => actions.setCamera(!state.camera)}
         >
-          {state.camera ? "👀 Gesicht an" : "🙈 Gesicht zeigen"}
+          <Icon name={state.camera ? "camera" : "cameraOff"} size={18} />
+          {state.camera ? "Gesicht an" : "Gesicht zeigen"}
         </button>
       </div>
       {(state.talkError || state.cameraError) && (
@@ -195,10 +209,14 @@ export const Fell = ({
         actions={actions}
         className="fe-chips"
         onAdd={() => openSettings("voices")}
-        addLabel="＋ Aufnehmen"
+        addLabel={
+          <>
+            <Icon name="plus" size={16} /> Aufnehmen
+          </>
+        }
         render={(voice, _i, playing) => (
           <>
-            {playing ? "🔊" : voice.emoji} {voice.label}
+            <Icon name={playing ? "sound" : voiceIcon(voice.emoji)} size={17} /> {voice.label}
           </>
         )}
       />

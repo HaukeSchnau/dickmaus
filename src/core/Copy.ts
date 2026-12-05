@@ -18,15 +18,6 @@ export const themes: ReadonlyArray<{ id: ThemeId; name: string; blurb: string }>
 export const barometer = (status: StationStatus | null): number =>
   status?.camera ? Math.min(1, Math.sqrt(Math.max(0, status.activity)) * 1.15) : 0;
 
-export const moodEmoji: Record<Mood, string> = {
-  sleeping: "💤",
-  resting: "😌",
-  pottering: "🐾",
-  active: "👀",
-  zoomies: "🌀",
-  noisy: "📣",
-};
-
 const moodLines: Record<ThemeId, Record<Mood, string>> = {
   snabbel: {
     sleeping: "schläft",
@@ -112,5 +103,3 @@ export const companyLine = (state: ViewerState): string | null => {
   const unique = [...new Set(others)];
   return unique.length > 0 ? `${unique.join(" & ")} schaut auch zu` : null;
 };
-
-export const voiceEmojis = ["🐾", "🚫", "🛋️", "💕", "🦴", "🍖", "😴", "🎾", "🏠", "👋"];
