@@ -46,6 +46,14 @@ const json = (body: unknown, status = 200) =>
     status,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store" },
   });
+const wellKnown = async (name: string) => {
+  const file = Bun.file(`${dataDir}/well-known/${name}`);
+  return (await file.exists())
+    ? new Response(file, {
+        headers: { "content-type": "application/json", "cache-control": "max-age=3600" },
+      })
+    : new Response("Nicht gefunden", { status: 404 });
+};
 const text = (value: FormDataEntryValue | null) => (typeof value === "string" ? value : "");
 const unauthorized = () =>
   json({ error: "Bitte melde dich mit deinem persönlichen Link an." }, 401);
@@ -79,6 +87,11 @@ const server = Bun.serve({
       headers: { "content-type": "image/png", "cache-control": "max-age=86400" },
     }),
     "/manifest.webmanifest": Response.json(manifest),
+
+    // App links for the phone apps (iOS universal links, Android app links). The files hold the
+    // app's team and signing key, so they live in the data directory, not in this repository.
+    "/.well-known/apple-app-site-association": () => wellKnown("apple-app-site-association"),
+    "/.well-known/assetlinks.json": () => wellKnown("assetlinks.json"),
 
     "/hallo/:name/:sig": (request) => {
       const name = decodeURIComponent(request.params.name);
