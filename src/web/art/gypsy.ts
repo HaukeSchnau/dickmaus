@@ -32,3 +32,8 @@ export const gypsyHeadSvg = (prefix = "gh", withHat = isDecember()) =>
     .replace(/^<svg[^>]*>/, "")
     .replace(/<\/svg>$/, "") +
   `</svg>`;
+
+/** The leopard tile itself, 84 × 84 units, for places without CSS backgrounds (the native app). */
+export const leopardTile = decodeURIComponent(
+  leopard.slice('url("data:image/svg+xml,'.length, -'")'.length),
+);

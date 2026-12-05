@@ -73,15 +73,27 @@ export const openStationMedia = async (): Promise<StationMedia> => {
     await use(new MediaStream());
   };
 
+  // macOS may hold getUserMedia until someone answers its camera prompt at the laptop, so the
+  // station doesn't wait for it: it goes on air without a picture and adds one when it comes.
+  let asking = false;
   const tryOpen = async () => {
+    if (asking) return;
+    asking = true;
     try {
       await use(await navigator.mediaDevices.getUserMedia(constraints));
     } catch (error) {
       console.warn("no camera yet", error);
+      // Without a camera, at least the microphone, so you can still hear her.
+      if (stream.getAudioTracks().length === 0)
+        await navigator.mediaDevices
+          .getUserMedia({ audio: constraints.audio, video: false })
+          .then(use, () => {});
+    } finally {
+      asking = false;
     }
   };
 
-  await tryOpen();
+  await Promise.race([tryOpen(), new Promise((resolve) => setTimeout(resolve, 5_000))]);
   setInterval(() => {
     if (!camera) void tryOpen();
   }, 20_000);
@@ -110,6 +122,10 @@ export const openStationMedia = async (): Promise<StationMedia> => {
     return { motion: changed / grey.length, brightness: brightness / grey.length / 255, sound };
   };
 
+  /** How loud the voice coming in is, 0 to 1, for the screen (and for checking it arrives). */
+  let voiceLevel = 0;
+  Object.defineProperty(window, "dickmausVoiceLevel", { get: () => voiceLevel });
+
   /** Remote WebRTC audio only plays in Chrome when it's attached to a media element. */
   const playVoiceStream = (voice: MediaStream) => {
     const el = new Audio();
@@ -117,7 +133,20 @@ export const openStationMedia = async (): Promise<StationMedia> => {
     el.srcObject = voice;
     el.volume = 1;
     el.play().catch((error) => console.warn("voice blocked", error));
+    const meter = audio.createAnalyser();
+    meter.fftSize = 512;
+    audio.createMediaStreamSource(voice).connect(meter);
+    const samples = new Float32Array(meter.fftSize);
+    const id = setInterval(() => {
+      meter.getFloatTimeDomainData(samples);
+      let sum = 0;
+      for (const v of samples) sum += v * v;
+      voiceLevel = Math.min(1, Math.sqrt(sum / samples.length) * 6);
+    }, 100);
     return () => {
+      clearInterval(id);
+      voiceLevel = 0;
+      meter.disconnect();
       el.pause();
       el.srcObject = null;
     };

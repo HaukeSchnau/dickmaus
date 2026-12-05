@@ -28,7 +28,8 @@ const Screen = ({ station, preview }: { station: Station["Service"]; preview: Me
     const id = setTimeout(() => setShowPreview(false), 120_000);
     return () => clearTimeout(id);
   }, []);
-  const dark = state.status?.dark ?? false;
+  const camera = state.status?.camera ?? false;
+  const dark = camera && (state.status?.dark ?? false);
   const time = new Date(now);
   const playing = state.playing;
   const faces = state.faces;
@@ -96,7 +97,7 @@ const Screen = ({ station, preview }: { station: Station["Service"]; preview: Me
         {state.status &&
           ` · ${moodEmoji[state.status.mood]} ${Math.round(state.status.activity * 100)}%`}
       </aside>
-      {showPreview && (
+      {showPreview && camera && (
         <div className="st-preview">
           <LiveVideo stream={preview} muted />
           <span>So sieht die Kamera aus · tippen zum Ausblenden</span>
