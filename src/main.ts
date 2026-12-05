@@ -2,6 +2,7 @@
  * Dickmaus TV's server: the web app, the station page, login links, voice buttons and the
  * WebSocket hub. `bun src/main.ts links <origin> <name>...` prints personal login links.
  */
+import { createHmac } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 
 import { defaultIceServers, type IceServer } from "./core/Protocol.ts";
@@ -30,14 +31,31 @@ if (process.argv[2] === "links") {
 }
 
 const voices = await makeVoices(dataDir);
-/** Optional `ice.json` in the data directory: STUN/TURN servers handed to every client. */
+/**
+ * STUN/TURN servers for every client: `ice.json` in the data directory if it's there, else STUN,
+ * plus a TURN server with short-lived credentials (coturn's `use-auth-secret`) when
+ * DICKMAUS_TURN_URLS and DICKMAUS_TURN_SECRET_FILE are set.
+ */
 const iceFile = `${dataDir}/ice.json`;
+const turnUrls = (env.DICKMAUS_TURN_URLS ?? "")
+  .split(",")
+  .map((u) => u.trim())
+  .filter(Boolean);
+const turnSecret = env.DICKMAUS_TURN_SECRET_FILE
+  ? readFileSync(env.DICKMAUS_TURN_SECRET_FILE, "utf8").trim()
+  : "";
 const iceServers = (): ReadonlyArray<IceServer> => {
+  let base: ReadonlyArray<IceServer> = defaultIceServers;
   try {
-    return JSON.parse(readFileSync(iceFile, "utf8")) as IceServer[];
+    base = JSON.parse(readFileSync(iceFile, "utf8")) as IceServer[];
   } catch {
-    return defaultIceServers;
+    // no ice.json: STUN only
   }
+  if (turnUrls.length === 0 || !turnSecret) return base;
+  // Valid for a day; clients get fresh ones with every connection.
+  const username = `${Math.floor(Date.now() / 1000) + 24 * 3600}:dickmaus`;
+  const credential = createHmac("sha1", turnSecret).update(username).digest("base64");
+  return [...base, { urls: turnUrls, username, credential }];
 };
 const hub = makeHub(voices, iceServers);
 
