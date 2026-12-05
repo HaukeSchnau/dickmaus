@@ -4,13 +4,11 @@ The phone app: watch Gypsy live, talk to her push-to-talk, play the recorded voi
 optionally show your face on the MacBook. Expo (SDK 58, React Native 0.88) with native code for
 WebRTC, so it builds with prebuild (`expo run:ios`, `expo run:android`), never in Expo Go.
 
-Right now it is a placeholder: log in with the personal link, see whether the server lets you in.
-The real UI moves in from the web app and uses the shared core in `../src/core`.
-
 | | |
 | --- | --- |
 | iOS | `dev.schnau.dickmaus`, App Store Connect app 6843350823 (team 2243J9RD68), TestFlight internal testing |
 | Android | `dev.schnau.dickmaus`, Play Console app 4972737538042225923, internal testing track |
+| Updates | EAS Update, Expo project @haukeschnau/dickmaus (`4bd574b2-530d-4fa5-a5aa-220ff9ce3a70`), channel `production` |
 
 ## Layout
 
@@ -20,11 +18,12 @@ reach the server's build. Use the pnpm that `package.json` names (`corepack pnpm
 
 ```
 index.ts            registers react-native-webrtc's globals, then the app
-src/App.tsx         the placeholder screens
+src/                the screens: App.tsx, Watch.tsx, the looks in themes/ and ui/
 src/Login.ts        login link -> token, SecureStore, ?auth= and Authorization header
-app.config.ts       everything native: ids, permissions, plugins, icons (prebuild reads it)
+app.config.ts       everything native: ids, permissions, plugins, icons, updates (prebuild reads it)
+fingerprint.config.js  what counts as native code: the runtime version updates and store builds key on
 metro.config.js     lets the app import ../src/core with one copy of every package
-scripts/            ship-ios.sh, ship-android.sh, render-icons.mjs
+scripts/            render-icons.mjs
 assets/             icons and splash, rendered by `pnpm icons`
 ```
 
@@ -75,8 +74,10 @@ needs a new build; everything else reloads from Metro. There is no expo-dev-clie
 Native modules in every build, so screens can use them without a native change:
 react-native-webrtc, react-native-incall-manager (speakerphone, proximity), react-native-svg,
 react-native-safe-area-context, expo-audio, expo-font, expo-haptics, expo-keep-awake,
-expo-linear-gradient, expo-linking, expo-secure-store, expo-splash-screen, expo-status-bar and
-expo-system-ui. Anything else with native code needs a new store build before JavaScript may use it.
+expo-linear-gradient, expo-linking, expo-screen-orientation, expo-secure-store, expo-splash-screen,
+expo-status-bar, expo-system-ui, expo-updates and expo-video. Anything else with native code changes
+the runtime version, so JavaScript that uses it reaches phones only with the store builds of that
+push, never as an update to the builds before.
 
 - **Fonts.** The web app's five fonts are built in (expo-font's config plugin), so no `useFonts` is
   needed: `fontFamily` `"Jost"` and `"Fredoka"` (weights 400, 500, 600, 700), `"Caveat"` (400, 700),
@@ -127,44 +128,43 @@ Play Console → Test and release → App integrity) and of the upload certifica
 }]
 ```
 
-## Ship a build
+## Releases
 
-One command each, on the Mac that builds Apple apps (Xcode, the signing keychain, the Android SDK):
+Every push to `main` releases itself through Calder (`../.calder/ci.ts`) once the checks pass
+(`vp check`, `vp test run` and this app's `pnpm typecheck`):
+
+- **JavaScript and assets** go over the air to every installed build with the same runtime version:
+  `ota-export` exports both platforms on the tower, and `ota-production` publishes the export to
+  the EAS Update channel `production` once the server of the same commit is live. A release build
+  asks for an update at every launch without waiting for it and starts it at the next launch.
+- **Native changes** change the runtime version, Expo's fingerprint of the native app
+  (`fingerprint.config.js`: native modules, config plugins, `app.config.ts` and the files it names,
+  and the `version`). Only a runtime version that wasn't built before builds again: `testflight` on
+  the Mac builder (App Store Connect, then the internal group "Hauke", which gets every build) and
+  `play` on the tower (Play's internal testing track). Both check that the binary embeds the runtime
+  version CI computed, and `ota-production` that its updates go to the same one.
 
 ```sh
-mobile/scripts/ship-ios.sh       # build, upload to App Store Connect, wait until TestFlight processed it
-mobile/scripts/ship-android.sh   # build, upload, release to Play's internal testing track
+calder trigger dickmaus --inputs '{"release":"native"}'   # new store builds although the native code was built before
+calder status dickmaus-<n>                                 # follow a run; also https://calder.schnau.dev/app/
 ```
 
-Internal testers get each build without review: the TestFlight internal group has access to all
-builds, and the Play internal track has a tester list. To add someone on Android: Play Console →
-Dickmaus TV → Test and release → Testing → Internal testing → Testers, tick an email list (or create
-one with their Google account), Save; they then accept the opt-in link shown there once and install
-from the Play Store. On iOS, add them in App Store Connect → TestFlight → the internal group (team
-members) or an external group (needs Beta App Review).
+A TestFlight build expires after 90 days, and this app stays in TestFlight, so a schedule builds
+for TestFlight on the first of every month. The store credentials (the App Store Connect key, the
+Play upload key and service account, the Expo robot's token) live in the fleet's secrets and reach
+only the steps that use them; none are in this repository or on a builder.
 
-Neither store's credentials are in this repository or on the build Mac. The scripts read a private
-config, `~/.config/dickmaus/ship.env` (or `$DICKMAUS_SHIP_ENV`), that defines four shell functions:
-
-| Function | Does |
-| --- | --- |
-| `store <command>` | runs a command where the store credentials live, with stdin passed through: `asc` (App Store Connect) and `gplay` (Play) are installed there with their keys |
-| `asc_key` | prints the App Store Connect API key (`.p8`) that signs and uploads |
-| `upload_keystore`, `upload_password` | print the Play upload key (PKCS12, alias `upload`) and its password |
-
-The scripts put the keys into a private temporary directory for the build and remove them on exit.
-
-Each script takes about 20 minutes on the build Mac when it is idle; `builder-control` may hold a
-build back while the Mac's other jobs run. The first Play release (0.1.0, 5 Dec 2026) had to go up
-as a draft (`PLAY_STATUS=draft`) and be rolled out once in the Console, as Play requires for a new
-app; every later release goes out to internal testers straight from the script.
+To add a tester on Android: Play Console → Dickmaus TV → Test and release → Testing → Internal
+testing → Testers, tick an email list (or create one with their Google account), Save; they accept
+the opt-in link shown there once and install from the Play Store. On iOS, add them in App Store
+Connect → TestFlight → the internal group (team members) or an external group (needs Beta App
+Review).
 
 ### Versions and build numbers
 
-- The version is `version` in `package.json` (0.1.0); `app.config.ts` reads it. Raise it by hand
-  for a release that should look new; TestFlight groups builds by it.
-- Every upload gets a fresh build number, as Calder's Expo release steps do: iOS
-  `CFBundleVersion` is the UTC minute (`YYYYMMDDHHMM`), Android `versionCode` the minutes since
-  1970. Two uploads in the same minute would collide; nothing else needs bumping.
-- There are no over-the-air updates yet (no `expo-updates`), so every change reaches phones through a
-  new store build: about 15 minutes for iOS until TestFlight has processed it, a few minutes for Play.
+- The version is `version` in `package.json`; `app.config.ts` reads it and the fingerprint hashes
+  it. Raising it is a native change: both stores get builds of the new version.
+- Every store build stamps its own build number, which `app.config.ts` reads: iOS `CFBundleVersion`
+  is the UTC minute (`YYYYMMDDHHMM`), Android `versionCode` the minutes since 1970.
+- A development build (`expo run:ios`, `expo run:android`) loads JavaScript from Metro and never
+  asks for updates.

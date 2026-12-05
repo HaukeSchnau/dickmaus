@@ -1,3 +1,7 @@
 # mobile/ is its own pnpm workspace, apart from the server's at the repository root: Metro, CocoaPods
 # and Gradle see only this directory's node_modules, and the server's build never sees these.
 pmOnFail: error
+allowBuilds:
+  # eas-cli's: bunyan's optional DTrace probes, and a notice after protobufjs installs.
+  dtrace-provider: false
+  protobufjs: false
