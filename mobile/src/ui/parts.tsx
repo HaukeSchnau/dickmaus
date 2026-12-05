@@ -14,6 +14,8 @@ export interface ThemeProps {
   readonly openSettings: (tab?: "voices" | "look") => void;
   /** The picture on the whole screen, in landscape. */
   readonly openFullscreen: () => void;
+  /** Rückblick: the recordings of the last days. */
+  readonly openReplay: () => void;
 }
 
 /** The global MediaStream the core holds is react-native-webrtc's. */
@@ -40,6 +42,13 @@ export const Video = ({
       zOrder={0}
     />
   ) : null;
+
+/** The Rückblick button beside the fullscreen one; there even without a live picture. */
+export const ReplayButton = ({ onPress, style }: { onPress: () => void; style?: StyleProp<ViewStyle> }) => (
+  <Pressable style={[styles.fsButton, { left: 58 }, style]} onPress={onPress} hitSlop={8} accessibilityLabel="Rückblick">
+    <Text style={styles.fsButtonText}>⏪</Text>
+  </Pressable>
+);
 
 /** Over the picture: tap it for fullscreen, or use the corner button. */
 export const FullscreenTap = ({ onPress, buttonStyle }: { onPress: () => void; buttonStyle?: StyleProp<ViewStyle> }) => (

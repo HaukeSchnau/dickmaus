@@ -22,6 +22,7 @@ import { Snabbel } from "./themes/Snabbel";
 import { snabbel } from "./ui/look";
 import type { ThemeProps } from "./ui/parts";
 import { Fullscreen } from "./ui/Fullscreen";
+import { Replay } from "./ui/Replay";
 import { Sheet } from "./ui/Sheet";
 
 const looks: Record<ThemeId, (props: ThemeProps) => React.JSX.Element> = { snabbel: Snabbel, glotze: Glotze, fell: Fell };
@@ -40,6 +41,7 @@ const Watching = ({ viewer, login, onLogout }: { viewer: Viewer["Service"]; logi
   const [theme, setThemeState] = useState<ThemeId>("snabbel");
   const [sheet, setSheet] = useState<{ open: boolean; tab: "voices" | "look" }>({ open: false, tab: "voices" });
   const [fullscreen, setFullscreen] = useState(false);
+  const [replay, setReplay] = useState(false);
 
   useEffect(() => {
     void SecureStore.getItemAsync(themeKey).then((t) => {
@@ -74,7 +76,9 @@ const Watching = ({ viewer, login, onLogout }: { viewer: Viewer["Service"]; logi
         now={now}
         openSettings={(tab = "voices") => setSheet({ open: true, tab })}
         openFullscreen={() => setFullscreen(true)}
+        openReplay={() => setReplay(true)}
       />
+      {replay && <Replay login={login} theme={theme} onClose={() => setReplay(false)} />}
       {fullscreen && (
         <Fullscreen state={state} actions={viewer.actions} now={now} theme={theme} onClose={() => setFullscreen(false)} />
       )}
