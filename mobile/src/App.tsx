@@ -6,6 +6,7 @@
 import { setAudioModeAsync } from "expo-audio";
 import { useFonts } from "expo-font";
 import * as Linking from "expo-linking";
+import * as ScreenOrientation from "expo-screen-orientation";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useState } from "react";
@@ -18,6 +19,8 @@ import { fontFiles, fonts, snabbel as c } from "./ui/look";
 import { Watch } from "./Watch";
 
 void SplashScreen.preventAutoHideAsync();
+// Portrait everywhere; only the fullscreen picture turns to landscape.
+void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP);
 
 export default function App() {
   const [fontsLoaded] = useFonts(fontFiles);

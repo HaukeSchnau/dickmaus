@@ -1,7 +1,7 @@
 /** Pieces every look uses: video, hold-to-talk, the voice buttons. */
 import * as Haptics from "expo-haptics";
 import type { ReactNode } from "react";
-import { Pressable, type StyleProp, StyleSheet, View, type ViewStyle } from "react-native";
+import { Pressable, type StyleProp, StyleSheet, Text, View, type ViewStyle } from "react-native";
 import { type MediaStream, RTCView } from "react-native-webrtc";
 
 import type { Voice } from "../../../src/core/Protocol";
@@ -12,15 +12,44 @@ export interface ThemeProps {
   readonly actions: ViewerActions;
   readonly now: number;
   readonly openSettings: (tab?: "voices" | "look") => void;
+  /** The picture on the whole screen, in landscape. */
+  readonly openFullscreen: () => void;
 }
 
 /** The global MediaStream the core holds is react-native-webrtc's. */
 const urlOf = (stream: unknown) => (stream as MediaStream).toURL();
 
-export const Video = ({ stream, mirror, style }: { stream: unknown; mirror?: boolean; style?: StyleProp<ViewStyle> }) =>
+export const Video = ({
+  stream,
+  mirror,
+  contain,
+  style,
+}: {
+  stream: unknown;
+  mirror?: boolean;
+  /** Show the whole picture (fullscreen) instead of filling the frame. */
+  contain?: boolean;
+  style?: StyleProp<ViewStyle>;
+}) =>
   stream ? (
-    <RTCView streamURL={urlOf(stream)} objectFit="cover" mirror={mirror} style={[StyleSheet.absoluteFill, style]} zOrder={0} />
+    <RTCView
+      streamURL={urlOf(stream)}
+      objectFit={contain ? "contain" : "cover"}
+      mirror={mirror}
+      style={[StyleSheet.absoluteFill, style]}
+      zOrder={0}
+    />
   ) : null;
+
+/** Over the picture: tap it for fullscreen, or use the corner button. */
+export const FullscreenTap = ({ onPress, buttonStyle }: { onPress: () => void; buttonStyle?: StyleProp<ViewStyle> }) => (
+  <>
+    <Pressable style={StyleSheet.absoluteFill} onPress={onPress} accessibilityLabel="Vollbild" />
+    <Pressable style={[styles.fsButton, buttonStyle]} onPress={onPress} hitSlop={8} accessibilityLabel="Vollbild">
+      <Text style={styles.fsButtonText}>⛶</Text>
+    </Pressable>
+  </>
+);
 
 /** Your own camera, small, in the corner of the picture. */
 export const SelfView = ({ stream, style }: { stream: unknown; style?: StyleProp<ViewStyle> }) =>
@@ -108,4 +137,16 @@ const styles = StyleSheet.create({
   },
   wrap: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
   disabled: { opacity: 0.5 },
+  fsButton: {
+    position: "absolute",
+    left: 10,
+    bottom: 10,
+    width: 40,
+    height: 40,
+    borderRadius: 12,
+    backgroundColor: "rgba(0,0,0,0.45)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  fsButtonText: { color: "#fff", fontSize: 20 },
 });

@@ -6,7 +6,7 @@ import { SvgXml } from "react-native-svg";
 
 import { barometer, companyLine, hasPicture, moodLine, offlineLine } from "../../../src/core/Copy";
 import { fonts, glotze as c } from "../ui/look";
-import { SelfView, TalkButton, type ThemeProps, Video, VoiceButtons } from "../ui/parts";
+import { FullscreenTap, SelfView, TalkButton, type ThemeProps, Video, VoiceButtons } from "../ui/parts";
 
 const keys = [
   { bg: c.red, fg: "#fff" },
@@ -34,7 +34,7 @@ const Knob = ({ on, label, onPress, disabled }: { on: boolean; label: string; on
   </Pressable>
 );
 
-export const Glotze = ({ state, actions, now, openSettings }: ThemeProps) => {
+export const Glotze = ({ state, actions, now, openSettings, openFullscreen }: ThemeProps) => {
   const insets = useSafeAreaInsets();
   const live = hasPicture(state);
   const level = barometer(state.status);
@@ -79,6 +79,7 @@ export const Glotze = ({ state, actions, now, openSettings }: ThemeProps) => {
             <View style={StyleSheet.absoluteFill} pointerEvents="none">
               <SvgXml xml={scanlines} width="100%" height="100%" />
             </View>
+            {live && <FullscreenTap onPress={openFullscreen} buttonStyle={{ left: 14, borderRadius: 6 }} />}
             <Text style={styles.channel}>{live ? "KANAL 1" : "KANAL –"}</Text>
             <SelfView stream={state.selfView} />
           </View>

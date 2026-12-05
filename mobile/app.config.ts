@@ -48,7 +48,8 @@ const config: ExpoConfig = {
   slug: "dickmaus",
   version,
   scheme: "dickmaus",
-  orientation: "portrait",
+  // Portrait in the app; the fullscreen picture locks to landscape (expo-screen-orientation).
+  orientation: "default",
   userInterfaceStyle: "light",
   icon: "./assets/icon.png",
   backgroundColor: blush,

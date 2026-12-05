@@ -15,9 +15,9 @@ import {
 } from "../../../src/core/Copy";
 import { Leopard, PettableGypsy } from "../ui/art";
 import { fonts, snabbel as c } from "../ui/look";
-import { SelfView, TalkButton, type ThemeProps, Video, VoiceButtons } from "../ui/parts";
+import { FullscreenTap, SelfView, TalkButton, type ThemeProps, Video, VoiceButtons } from "../ui/parts";
 
-export const Snabbel = ({ state, actions, now, openSettings }: ThemeProps) => {
+export const Snabbel = ({ state, actions, now, openSettings, openFullscreen }: ThemeProps) => {
   const { width } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const [barWidth, setBarWidth] = useState(0);
@@ -54,6 +54,7 @@ export const Snabbel = ({ state, actions, now, openSettings }: ThemeProps) => {
                 )}
               </View>
             )}
+            {live && <FullscreenTap onPress={openFullscreen} />}
             {live && (
               <View style={styles.liveBadge}>
                 <Text style={styles.liveText}>● LIVE</Text>

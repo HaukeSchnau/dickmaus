@@ -21,6 +21,7 @@ import { Glotze } from "./themes/Glotze";
 import { Snabbel } from "./themes/Snabbel";
 import { snabbel } from "./ui/look";
 import type { ThemeProps } from "./ui/parts";
+import { Fullscreen } from "./ui/Fullscreen";
 import { Sheet } from "./ui/Sheet";
 
 const looks: Record<ThemeId, (props: ThemeProps) => React.JSX.Element> = { snabbel: Snabbel, glotze: Glotze, fell: Fell };
@@ -38,6 +39,7 @@ const Watching = ({ viewer, login, onLogout }: { viewer: Viewer["Service"]; logi
   const now = useNow(15_000);
   const [theme, setThemeState] = useState<ThemeId>("snabbel");
   const [sheet, setSheet] = useState<{ open: boolean; tab: "voices" | "look" }>({ open: false, tab: "voices" });
+  const [fullscreen, setFullscreen] = useState(false);
 
   useEffect(() => {
     void SecureStore.getItemAsync(themeKey).then((t) => {
@@ -66,7 +68,16 @@ const Watching = ({ viewer, login, onLogout }: { viewer: Viewer["Service"]; logi
   return (
     <View style={styles.fill}>
       <StatusBar style={theme === "glotze" ? "light" : "dark"} />
-      <Look state={state} actions={viewer.actions} now={now} openSettings={(tab = "voices") => setSheet({ open: true, tab })} />
+      <Look
+        state={state}
+        actions={viewer.actions}
+        now={now}
+        openSettings={(tab = "voices") => setSheet({ open: true, tab })}
+        openFullscreen={() => setFullscreen(true)}
+      />
+      {fullscreen && (
+        <Fullscreen state={state} actions={viewer.actions} now={now} theme={theme} onClose={() => setFullscreen(false)} />
+      )}
       <Sheet
         open={sheet.open}
         tab={sheet.tab}

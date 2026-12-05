@@ -13,7 +13,7 @@ import {
   offlineLine,
 } from "../../../src/core/Copy";
 import { fell as c, fonts } from "../ui/look";
-import { SelfView, TalkButton, type ThemeProps, Video, VoiceButtons } from "../ui/parts";
+import { FullscreenTap, SelfView, TalkButton, type ThemeProps, Video, VoiceButtons } from "../ui/parts";
 
 /** The needle sweeps from -80° (calm) to +80° (chaos). */
 const Gauge = ({ value }: { value: number }) => (
@@ -36,7 +36,7 @@ const Gauge = ({ value }: { value: number }) => (
 
 const Patch = ({ style }: { style: object }) => <View pointerEvents="none" style={[styles.patch, style]} />;
 
-export const Fell = ({ state, actions, now, openSettings }: ThemeProps) => {
+export const Fell = ({ state, actions, now, openSettings, openFullscreen }: ThemeProps) => {
   const insets = useSafeAreaInsets();
   const live = hasPicture(state);
   const level = barometer(state.status);
@@ -70,6 +70,7 @@ export const Fell = ({ state, actions, now, openSettings }: ThemeProps) => {
               )}
             </View>
           )}
+          {live && <FullscreenTap onPress={openFullscreen} buttonStyle={{ top: 10, bottom: "auto", left: 12, borderRadius: 20 }} />}
           {live && (
             <View style={styles.liveBadge}>
               <View style={styles.liveDot} />
