@@ -16,7 +16,7 @@ export const Fullscreen = ({
   now,
   theme,
   onClose,
-}: Omit<ThemeProps, "openSettings" | "openFullscreen"> & {
+}: Omit<ThemeProps, "openSettings" | "openFullscreen" | "openReplay"> & {
   theme: ThemeId;
   onClose: () => void;
 }) => {

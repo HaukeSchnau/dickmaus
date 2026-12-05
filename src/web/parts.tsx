@@ -13,6 +13,8 @@ export interface ThemeProps {
   readonly openSettings: (tab?: "voices" | "look") => void;
   /** The picture on the whole screen. */
   readonly openFullscreen: () => void;
+  /** Rückblick: the recordings of the last days. */
+  readonly openReplay: () => void;
 }
 
 export const LiveVideo = ({

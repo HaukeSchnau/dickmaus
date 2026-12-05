@@ -82,7 +82,11 @@
         in
         pkgs.writeShellApplication {
           name = "dickmaus-serve";
-          runtimeInputs = [ pkgs.bun ];
+          # ffmpeg remuxes the station's recordings so phones can seek in them.
+          runtimeInputs = [
+            pkgs.bun
+            pkgs.ffmpeg-headless
+          ];
           text = ''
             cd ${server}/lib
             exec bun main.js

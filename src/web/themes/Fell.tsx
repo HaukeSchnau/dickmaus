@@ -54,7 +54,14 @@ const Gauge = ({ value }: { value: number }) => {
   );
 };
 
-export const Fell = ({ state, actions, now, openSettings, openFullscreen }: ThemeProps) => {
+export const Fell = ({
+  state,
+  actions,
+  now,
+  openSettings,
+  openFullscreen,
+  openReplay,
+}: ThemeProps) => {
   const live = hasPicture(state);
   const level = barometer(state.status);
   const company = companyLine(state);
@@ -114,6 +121,14 @@ export const Fell = ({ state, actions, now, openSettings, openFullscreen }: Them
             ⛶
           </button>
         )}
+        <button
+          type="button"
+          className="dm-fs-btn dm-rp-btn"
+          onClick={openReplay}
+          aria-label="Rückblick"
+        >
+          ⏪
+        </button>
         {live && (
           <button
             type="button"

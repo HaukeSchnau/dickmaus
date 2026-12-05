@@ -406,3 +406,13 @@ video {
   left: 12px;
   border-radius: 99px;
 }
+
+.dm-rp-btn {
+  left: 58px;
+}
+.gl-fs.dm-rp-btn {
+  left: 62px;
+}
+.fe-feed .dm-rp-btn {
+  left: 60px;
+}

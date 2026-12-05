@@ -53,6 +53,19 @@ export const IceServer = Schema.Struct({
 });
 export type IceServer = typeof IceServer.Type;
 
+/** A recorded piece from the station; times in epoch ms. */
+export interface Recording {
+  readonly start: number;
+  readonly duration: number;
+}
+
+/** How lively one minute was: the highest activity (0 to 1) and the mood then. */
+export interface ActivityMinute {
+  readonly at: number;
+  readonly level: number;
+  readonly mood: string;
+}
+
 export const Peer = Schema.Struct({
   id: Schema.String,
   name: Schema.String,

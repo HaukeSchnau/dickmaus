@@ -14,6 +14,7 @@ import { me, socketUrl } from "./api.ts";
 import { addHeadLinks } from "./head.ts";
 import { gypsySvg, leopard } from "./art/gypsy.ts";
 import { LiveVideo } from "./parts.tsx";
+import { startRecorder } from "./recorder.ts";
 import { openStationMedia } from "./stationMedia.ts";
 import { useNow, useSubscriptionRef } from "./useRef.ts";
 
@@ -119,6 +120,7 @@ const Root = () => {
       const media = await openStationMedia();
       setPreview(media.stream());
       media.onChange(() => setPreview(media.stream()));
+      startRecorder(media);
       const runtime = ManagedRuntime.make(
         StationLive.pipe(
           Layer.provide(Layer.succeed(StationMediaTag, media)),

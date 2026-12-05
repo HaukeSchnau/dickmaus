@@ -8,7 +8,8 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { defaultIceServers, type IceServer } from "./core/Protocol.ts";
 import { makeAuth, stationName } from "./server/Auth.ts";
 import { makeHub, type SocketData } from "./server/Hub.ts";
-import { makeVoices, maxClipBytes } from "./server/Voices.ts";
+import { keepHours, makeRecordings, maxSegmentBytes, ranged } from "./server/Recordings.ts";
+import { makeVoices } from "./server/Voices.ts";
 import { gypsyIcon } from "./web/art/icon.ts";
 import iconPng from "./web/art/icon.png" with { type: "file" };
 import index from "./web/index.html";
@@ -53,11 +54,13 @@ const iceServers = (): ReadonlyArray<IceServer> => {
   }
   if (turnUrls.length === 0 || !turnSecret) return base;
   // Valid for a day; clients get fresh ones with every connection.
-  const username = `${Math.floor(Date.now() / 1000) + 24 * 3600}:dickmaus`;
+  // Each connection its own name: coturn counts its allocation quota per username.
+  const username = `${Math.floor(Date.now() / 1000) + 24 * 3600}:dm-${crypto.randomUUID().slice(0, 8)}`;
   const credential = createHmac("sha1", turnSecret).update(username).digest("base64");
   return [...base, { urls: turnUrls, username, credential }];
 };
-const hub = makeHub(voices, iceServers);
+const recordings = await makeRecordings(dataDir);
+const hub = makeHub(voices, iceServers, recordings);
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), {
@@ -93,7 +96,7 @@ const server = Bun.serve({
   hostname: env.DICKMAUS_HOST ?? "0.0.0.0",
   port: Number(env.DICKMAUS_PORT ?? 8790),
   development: env.DICKMAUS_DEV === "1",
-  maxRequestBodySize: maxClipBytes + 64 * 1024,
+  maxRequestBodySize: maxSegmentBytes + 64 * 1024,
   routes: {
     "/": index,
     "/station": station,
@@ -179,6 +182,47 @@ const server = Bun.serve({
               "cache-control": "private, max-age=31536000, immutable",
             },
           })
+        : new Response("Gibt's nicht", { status: 404 });
+    },
+
+    // Recordings: the station uploads one-minute pieces; phones list them with the activity of
+    // every minute and play them (with Range, for seeking).
+    "/api/recordings": {
+      GET: (request) => {
+        if (!auth.identify(request)) return unauthorized();
+        const url = new URL(request.url);
+        const to = Number(url.searchParams.get("to") ?? Date.now());
+        const from = Number(url.searchParams.get("from") ?? to - keepHours * 3_600_000);
+        return json({
+          recordings: recordings.list(from, to),
+          activity: recordings.activity(from, to),
+          keepHours,
+        });
+      },
+      POST: async (request) => {
+        const who = auth.identify(request);
+        if (!who || who.role !== "station") return unauthorized();
+        try {
+          const recording = await recordings.add(
+            Number(request.headers.get("x-start")),
+            Number(request.headers.get("x-duration")),
+            await request.blob(),
+          );
+          return json(recording, 201);
+        } catch (error) {
+          return json(
+            { error: error instanceof Error ? error.message : "Speichern ging schief." },
+            400,
+          );
+        }
+      },
+    },
+
+    "/api/recordings/:start": async (request) => {
+      if (!auth.identify(request)) return unauthorized();
+      const file = await recordings.file(Number(request.params.start));
+      return file
+        ? ranged(request, file, "video/mp4")
         : new Response("Gibt's nicht", { status: 404 });
     },
 

@@ -14,6 +14,7 @@ import {
   type StationStatus,
 } from "../core/Protocol.ts";
 import type { Identity } from "./Auth.ts";
+import type { Recordings } from "./Recordings.ts";
 import type { Voices } from "./Voices.ts";
 
 export interface SocketData extends Identity {
@@ -28,7 +29,11 @@ type Untagged<T> = T extends { readonly _tag: infer K }
   : never;
 type Out = Untagged<ServerMessage>;
 
-export const makeHub = (voices: Voices, iceServers: () => ReadonlyArray<IceServer>) => {
+export const makeHub = (
+  voices: Voices,
+  iceServers: () => ReadonlyArray<IceServer>,
+  recordings: Recordings,
+) => {
   const sockets = new Map<string, Socket>();
   let lastStatus: StationStatus | null = null;
 
@@ -89,6 +94,8 @@ export const makeHub = (voices: Voices, iceServers: () => ReadonlyArray<IceServe
       case "status":
         if (me.role !== "station") break;
         lastStatus = message.status;
+        if (message.status.camera)
+          recordings.noteActivity(message.status.at, message.status.activity, message.status.mood);
         broadcast({ _tag: "status", status: message.status }, viewers());
         break;
       case "played":

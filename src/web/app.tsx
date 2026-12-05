@@ -10,6 +10,7 @@ import { me, socketUrl } from "./api.ts";
 import { addHeadLinks } from "./head.ts";
 import { gypsySvg } from "./art/gypsy.ts";
 import { Fullscreen } from "./Fullscreen.tsx";
+import { Replay } from "./Replay.tsx";
 import { SettingsSheet, type ThemeProps } from "./parts.tsx";
 import { Fell } from "./themes/Fell.tsx";
 import { Glotze } from "./themes/Glotze.tsx";
@@ -37,6 +38,7 @@ const Watching = ({ viewer }: { viewer: Viewer["Service"] }) => {
   });
   const [fullscreen, setFullscreen] = useState(false);
   const closeFullscreen = useCallback(() => setFullscreen(false), []);
+  const [replay, setReplay] = useState(false);
   const setTheme = (id: ThemeId) => {
     localStorage.setItem("dm-theme", id);
     setThemeState(id);
@@ -75,7 +77,9 @@ const Watching = ({ viewer }: { viewer: Viewer["Service"] }) => {
         now={now}
         openSettings={(tab = "voices") => setSettings({ open: true, tab })}
         openFullscreen={() => setFullscreen(true)}
+        openReplay={() => setReplay(true)}
       />
+      {replay && <Replay theme={theme} onClose={() => setReplay(false)} />}
       {fullscreen && (
         <Fullscreen
           state={state}

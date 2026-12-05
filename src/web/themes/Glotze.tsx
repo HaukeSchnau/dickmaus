@@ -17,7 +17,14 @@ const blocks = (value: number, width = 14) => {
   return "█".repeat(full) + "░".repeat(width - full);
 };
 
-export const Glotze = ({ state, actions, now, openSettings, openFullscreen }: ThemeProps) => {
+export const Glotze = ({
+  state,
+  actions,
+  now,
+  openSettings,
+  openFullscreen,
+  openReplay,
+}: ThemeProps) => {
   const live = hasPicture(state);
   const level = barometer(state.status);
   const company = companyLine(state);
@@ -72,6 +79,14 @@ export const Glotze = ({ state, actions, now, openSettings, openFullscreen }: Th
               ⛶
             </button>
           )}
+          <button
+            type="button"
+            className="dm-fs-btn gl-fs dm-rp-btn"
+            onClick={openReplay}
+            aria-label="Rückblick"
+          >
+            ⏪
+          </button>
           {state.selfView && (
             <div className="dm-self">
               <LiveVideo stream={state.selfView} muted />
