@@ -12,6 +12,15 @@
         description = "Signs the login sessions.";
         generate.bytes = 32;
       };
+      turn-secret = {
+        kind = "secret";
+        description = "The TURN server's shared secret (coturn's use-auth-secret), which signs each client's short-lived TURN credentials.";
+        realizations = [ "release" ];
+      };
+    };
+    parameters.turnUrls = {
+      description = "The TURN server's URLs, comma-separated; empty for STUN only.";
+      default = "";
     };
     environment = {
       DICKMAUS_DATA_DIR = {
@@ -33,6 +42,13 @@
     };
     release = {
       environment.NODE_ENV = "production";
+      serviceEnvironment = {
+        DICKMAUS_TURN_SECRET_FILE = {
+          binding = "turn-secret";
+          field = "file";
+        };
+        DICKMAUS_TURN_URLS.parameter = "turnUrls";
+      };
       health = {
         paths = [ "/healthz" ];
         startupTimeoutSec = 30;
