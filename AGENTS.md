@@ -80,3 +80,10 @@ nix build .#server 2>&1 | grep 'got:'
 
 and put the hash it prints into `pnpmDeps.hash`. CI fails with the same `got:` line otherwise.
 `mobile/` is outside the server's source, so its dependencies never change this hash.
+
+## The phone app
+
+`mobile/` is the Expo app for iPhone and Android, shipped through TestFlight and Play's internal
+testing. It has its own dependencies and lockfile and imports `src/core/` directly.
+`mobile/README.md` covers developing it, how it shares the core, and shipping a build
+(`mobile/scripts/ship-ios.sh`, `mobile/scripts/ship-android.sh`).

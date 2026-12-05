@@ -1,0 +1,3 @@
+# mobile/ is its own pnpm workspace, apart from the server's at the repository root: Metro, CocoaPods
+# and Gradle see only this directory's node_modules, and the server's build never sees these.
+pmOnFail: error

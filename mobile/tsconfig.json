@@ -1,0 +1,15 @@
+{
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "allowImportingTsExtensions": true,
+    // The shared core (../src/core) resolves its imports from this app's node_modules, as Metro
+    // does (metro.config.js), not from the server's install at the repository root.
+    "paths": {
+      "effect": ["./node_modules/effect/dist/index.d.ts"],
+      "effect/*": ["./node_modules/effect/dist/*.d.ts"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", "../src/core/**/*.ts"]
+}
