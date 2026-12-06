@@ -11,6 +11,8 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, AppState, StyleSheet, View } from "react-native";
 import InCallManager from "react-native-incall-manager";
 
+import { setCallAudio } from "../modules/dickmaus-audio";
+
 import type { ThemeId } from "../../src/core/Copy";
 import { SignalLive } from "../../src/core/Signal";
 import { Viewer, ViewerLive } from "../../src/core/Viewer";
@@ -54,7 +56,18 @@ const Watching = ({ viewer, login, onLogout }: { viewer: Viewer["Service"]; logi
     void SecureStore.setItemAsync(themeKey, id);
   }, []);
 
-  // Whether you hear home is decided in the core (Viewer.ts), on the audio track itself.
+  // Whether you hear home is decided in the core (Viewer.ts), on the audio track itself. On the
+  // iPhone the call audio also has to run, and it runs the microphone with it: so only while you
+  // listen or talk, never just because the app is open.
+  const callAudio = state.listening || state.talking;
+  useEffect(() => {
+    setCallAudio(callAudio);
+    if (!callAudio) return;
+    // Setting up the call audio can reset the route; back to the loudspeaker.
+    const id = setTimeout(() => InCallManager.setForceSpeakerphoneOn(true), 600);
+    return () => clearTimeout(id);
+  }, [callAudio]);
+  useEffect(() => () => setCallAudio(false), []);
 
   // The sound from home pauses while you watch a recording, and comes back after.
   const soundBeforeReplay = useRef(false);
