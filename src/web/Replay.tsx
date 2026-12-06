@@ -1,6 +1,7 @@
 /**
  * Rückblick: the recordings of the last days on a timeline coloured by how lively each moment
  * was. Drag or tap the timeline, skip ±10 s, jump to the next lively moment, or go back to live.
+ * The timeline holds only footage: the hours the lid was closed are squeezed out, marked by a line.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent } from "react";
 
@@ -9,20 +10,30 @@ import type { Recording } from "../core/Protocol.ts";
 import {
   after,
   clockText,
+  defaultRange,
   emptyReplay,
   fetchReplay,
+  gapsOf,
   heat,
-  locate,
+  levels,
   nextLively,
-  ranges,
+  pieceAt,
+  placeOf,
+  rangeOptions,
+  recentMs,
   recordingUrl,
+  replayNote,
   type ReplayData,
-  slices,
+  shownRange,
+  timeAt,
+  timeline,
 } from "../core/Replay.ts";
 import { Icon } from "./Icon.tsx";
 import "./styles/replay.css";
 
 const sliceCount = 120;
+/** While dragging, load another piece at most this often; the clock and marker follow at once. */
+const scrubEveryMs = 200;
 
 export const Replay = ({ theme, onClose }: { theme: ThemeId; onClose: () => void }) => {
   const video = useRef<HTMLVideoElement>(null);
@@ -30,7 +41,7 @@ export const Replay = ({ theme, onClose }: { theme: ThemeId; onClose: () => void
   const [data, setData] = useState<ReplayData>(emptyReplay);
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState(Date.now);
-  const [range, setRange] = useState<number>(ranges[1].ms);
+  const [range, setRange] = useState<number>(defaultRange);
   const [segment, setSegment] = useState<Recording | null>(null);
   const [pos, setPos] = useState<number | null>(null);
   const [playing, setPlaying] = useState(true);
@@ -61,19 +72,19 @@ export const Replay = ({ theme, onClose }: { theme: ThemeId; onClose: () => void
     return () => clearInterval(id);
   }, [refresh]);
 
-  /** Show the moment `t`: load its piece if needed and seek in it. */
+  /** Show the moment `t`, or the nearest recorded one: load its piece if needed and seek in it. */
   const seek = useCallback(
     (t: number) => {
-      const s = locate(data.recordings, t);
-      if (!s) return;
-      const at = Math.max(t, s.start);
+      const hit = pieceAt(data.recordings, t);
+      if (!hit) return;
+      const { piece, at } = hit;
       setPos(at);
-      if (segment?.start === s.start && video.current) {
-        video.current.currentTime = (at - s.start) / 1000;
+      if (segment?.start === piece.start && video.current && pendingSeek.current === null) {
+        video.current.currentTime = (at - piece.start) / 1000;
         return;
       }
-      pendingSeek.current = (at - s.start) / 1000;
-      setSegment(s);
+      pendingSeek.current = (at - piece.start) / 1000;
+      setSegment(piece);
     },
     [data.recordings, segment],
   );
@@ -83,11 +94,12 @@ export const Replay = ({ theme, onClose }: { theme: ThemeId; onClose: () => void
     if (!v) return;
     if (pendingSeek.current !== null) v.currentTime = pendingSeek.current;
     pendingSeek.current = null;
-    if (playing) v.play().catch(() => setPlaying(false));
+    if (playing && !dragging.current) v.play().catch(() => setPlaying(false));
   };
   const onTime = () => {
     const v = video.current;
-    if (v && segment) setPos(segment.start + v.currentTime * 1000);
+    if (v && segment && !dragging.current && pendingSeek.current === null)
+      setPos(segment.start + v.currentTime * 1000);
   };
   const onEnded = () => {
     if (!segment) return;
@@ -111,23 +123,47 @@ export const Replay = ({ theme, onClose }: { theme: ThemeId; onClose: () => void
     }
   };
 
-  const from = now - range;
-  const parts = useMemo(() => slices(data, from, now, sliceCount), [data, from, now]);
-  const timeAt = (clientX: number) => {
-    const rect = bar.current!.getBoundingClientRect();
-    return from + ((clientX - rect.left) / rect.width) * range;
-  };
+  const tl = useMemo(() => timeline(data.recordings, range), [data.recordings, range]);
+  const heats = useMemo(() => levels(data.activity, tl, sliceCount), [data.activity, tl]);
+  const gaps = gapsOf(tl);
+  const footage = useMemo(() => timeline(data.recordings, Infinity).total, [data.recordings]);
+  const options = rangeOptions(footage);
+  const selected = shownRange(range, footage);
+  const first = tl.stretches[0]?.start ?? null;
+  const last = tl.stretches.at(-1)?.end ?? null;
+  const recent = last !== null && now - last < recentMs;
+  const note = replayNote(last, recent, gaps.length > 0, now);
+
   const dragging = useRef(false);
+  const lastLoad = useRef(0);
+  /** Drag: the marker and clock follow the finger; the picture follows as fast as pieces load. */
+  const scrub = (clientX: number, final: boolean) => {
+    const rect = bar.current!.getBoundingClientRect();
+    const t = timeAt(tl, (clientX - rect.left) / rect.width);
+    const hit = t === null ? null : pieceAt(data.recordings, t);
+    if (!hit) return;
+    setPos(hit.at);
+    const sameBuffered = segment?.start === hit.piece.start && pendingSeek.current === null;
+    if (final || sameBuffered || Date.now() - lastLoad.current > scrubEveryMs) {
+      lastLoad.current = Date.now();
+      seek(hit.at);
+    }
+  };
   const onPointer = (event: PointerEvent<HTMLDivElement>) => {
     if (event.type === "pointerdown") {
       dragging.current = true;
       event.currentTarget.setPointerCapture(event.pointerId);
+      video.current?.pause();
     }
     if (!dragging.current) return;
-    seek(timeAt(event.clientX));
-    if (event.type === "pointerup") dragging.current = false;
+    const final = event.type === "pointerup";
+    scrub(event.clientX, final);
+    if (final) {
+      dragging.current = false;
+      if (playing && pendingSeek.current === null) void video.current?.play().catch(() => {});
+    }
   };
-  const marker = pos !== null ? ((pos - from) / range) * 100 : null;
+  const place = pos !== null ? placeOf(tl, pos) : null;
   const lively = pos !== null ? nextLively(data.activity, pos) : null;
 
   return (
@@ -201,27 +237,33 @@ export const Replay = ({ theme, onClose }: { theme: ThemeId; onClose: () => void
           onPointerUp={onPointer}
           onPointerCancel={() => (dragging.current = false)}
         >
-          {parts.map((p, i) => (
-            <i
-              key={i}
-              style={{ background: heat(p.level, p.recorded) ?? undefined }}
-              data-gap={!p.recorded || undefined}
-            />
+          {heats.map((level, i) => (
+            <i key={i} style={{ background: heat(level, true) ?? undefined }} />
           ))}
-          {marker !== null && marker >= 0 && marker <= 100 && (
-            <b className="rp-marker" style={{ left: `${marker}%` }} />
+          {gaps.map((g) => (
+            <u key={g} className="rp-gap" style={{ left: `${g * 100}%` }} />
+          ))}
+          {pos !== null && (
+            <b
+              className="rp-marker"
+              data-off={place === null || undefined}
+              style={{ left: `${(place ?? 0) * 100}%` }}
+            />
           )}
         </div>
-        <div className="rp-axis">
-          <span>{clockText(from, now, false)}</span>
-          <span>jetzt</span>
-        </div>
+        {first !== null && last !== null && (
+          <div className="rp-axis">
+            <span>{clockText(first, now, false)}</span>
+            <span>{recent ? "jetzt" : clockText(last, now, false)}</span>
+          </div>
+        )}
+        {note && <p className="rp-note">{note}</p>}
         <div className="rp-ranges">
-          {ranges.map((r) => (
+          {options.map((r) => (
             <button
-              key={r.ms}
+              key={r.label}
               type="button"
-              data-on={r.ms === range || undefined}
+              data-on={r.ms === selected || undefined}
               onClick={() => setRange(r.ms)}
             >
               {r.label}

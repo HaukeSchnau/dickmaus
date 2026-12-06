@@ -7,7 +7,7 @@ import { Effect, Layer, ManagedRuntime } from "effect";
 import { useKeepAwake } from "expo-keep-awake";
 import * as SecureStore from "expo-secure-store";
 import { StatusBar } from "expo-status-bar";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, AppState, StyleSheet, View } from "react-native";
 import InCallManager from "react-native-incall-manager";
 
@@ -56,6 +56,18 @@ const Watching = ({ viewer, login, onLogout }: { viewer: Viewer["Service"]; logi
 
   // Whether you hear home is decided in the core (Viewer.ts), on the audio track itself.
 
+  // The sound from home pauses while you watch a recording, and comes back after.
+  const soundBeforeReplay = useRef(false);
+  const openReplay = () => {
+    soundBeforeReplay.current = state.listening;
+    if (state.listening) viewer.actions.setListening(false);
+    setReplay(true);
+  };
+  const closeReplay = () => {
+    setReplay(false);
+    if (soundBeforeReplay.current) viewer.actions.setListening(true);
+  };
+
   // Back from the background: a stale picture gets a fresh connection.
   useEffect(() => {
     const sub = AppState.addEventListener("change", (next) => {
@@ -78,9 +90,9 @@ const Watching = ({ viewer, login, onLogout }: { viewer: Viewer["Service"]; logi
         now={now}
         openSettings={(tab = "voices") => setSheet({ open: true, tab })}
         openFullscreen={() => setFullscreen(true)}
-        openReplay={() => setReplay(true)}
+        openReplay={openReplay}
       />
-      {replay && <Replay login={login} theme={theme} onClose={() => setReplay(false)} />}
+      {replay && <Replay login={login} theme={theme} onClose={closeReplay} />}
       {fullscreen && (
         <Fullscreen state={state} actions={viewer.actions} now={now} theme={theme} onClose={() => setFullscreen(false)} />
       )}

@@ -1,6 +1,6 @@
 /** The phone app in the browser: log in by link, connect, and render the chosen theme. */
 import { Effect, Layer, ManagedRuntime } from "effect";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 
 import type { ThemeId } from "../core/Copy.ts";
@@ -40,6 +40,17 @@ const Watching = ({ viewer }: { viewer: Viewer["Service"] }) => {
   const [fullscreen, setFullscreen] = useState(false);
   const closeFullscreen = useCallback(() => setFullscreen(false), []);
   const [replay, setReplay] = useState(false);
+  // The sound from home pauses while you watch a recording, and comes back after.
+  const soundBeforeReplay = useRef(false);
+  const openReplay = () => {
+    soundBeforeReplay.current = state.listening;
+    if (state.listening) viewer.actions.setListening(false);
+    setReplay(true);
+  };
+  const closeReplay = () => {
+    setReplay(false);
+    if (soundBeforeReplay.current) viewer.actions.setListening(true);
+  };
   const setTheme = (id: ThemeId) => {
     localStorage.setItem("dm-theme", id);
     setThemeState(id);
@@ -94,9 +105,9 @@ const Watching = ({ viewer }: { viewer: Viewer["Service"] }) => {
         now={now}
         openSettings={(tab = "voices") => setSettings({ open: true, tab })}
         openFullscreen={() => setFullscreen(true)}
-        openReplay={() => setReplay(true)}
+        openReplay={openReplay}
       />
-      {replay && <Replay theme={theme} onClose={() => setReplay(false)} />}
+      {replay && <Replay theme={theme} onClose={closeReplay} />}
       {fullscreen && (
         <Fullscreen
           state={state}

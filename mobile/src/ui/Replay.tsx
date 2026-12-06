@@ -1,7 +1,8 @@
 /**
  * Rückblick on the phone: the recordings of the last days on a timeline coloured by how lively
  * each moment was. Drag or tap the timeline, skip ±10 s, jump to the next lively moment, watch it
- * fullscreen, or go back to live. The timeline logic is the web app's (../src/core/Replay.ts).
+ * fullscreen, or go back to live. The timeline holds only footage: hours with the lid closed are
+ * squeezed out and marked by a dashed line. The timeline logic is the web app's (src/core/Replay.ts).
  */
 import { useVideoPlayer, VideoView } from "expo-video";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -13,15 +14,23 @@ import type { Recording } from "../../../src/core/Protocol";
 import {
   after,
   clockText,
+  defaultRange,
   emptyReplay,
   fetchReplay,
+  gapsOf,
   heat,
-  locate,
+  levels,
   nextLively,
-  ranges,
+  pieceAt,
+  placeOf,
+  rangeOptions,
+  recentMs,
   recordingUrl,
   type ReplayData,
-  slices,
+  replayNote,
+  shownRange,
+  timeAt,
+  timeline,
 } from "../../../src/core/Replay";
 import { headersFor, type Login, origin } from "../Login";
 import { Icon, IconText } from "./Icon";
@@ -30,6 +39,8 @@ import { fonts } from "./look";
 const accents: Record<ThemeId, string> = { snabbel: "#E8408A", glotze: "#ff9f4a", fell: "#D8975A" };
 const families: Record<ThemeId, string> = { snabbel: fonts.jostMedium, glotze: fonts.vt, fell: fonts.fredokaMedium };
 const sliceCount = 90;
+/** While dragging, load another piece at most this often; the clock and marker follow at once. */
+const scrubEveryMs = 250;
 
 export const Replay = ({ login, theme, onClose }: { login: Login; theme: ThemeId; onClose: () => void }) => {
   const insets = useSafeAreaInsets();
@@ -37,14 +48,17 @@ export const Replay = ({ login, theme, onClose }: { login: Login; theme: ThemeId
   const font = { fontFamily: families[theme] };
   const view = useRef<VideoView>(null);
   const player = useVideoPlayer(null, (p) => {
-    p.timeUpdateEventInterval = 0.5;
+    p.timeUpdateEventInterval = 0.25;
   });
   const [data, setData] = useState<ReplayData>(emptyReplay);
   const [loaded, setLoaded] = useState(false);
   const [now, setNow] = useState(Date.now);
-  const [range, setRange] = useState<number>(ranges[1].ms);
+  const [range, setRange] = useState<number>(defaultRange);
   const [pos, setPos] = useState<number | null>(null);
+  /** Whether you want it playing; loading a piece or dragging pauses it only for a moment. */
   const [playing, setPlaying] = useState(true);
+  const wantPlaying = useRef(true);
+  const scrubbing = useRef(false);
   const segment = useRef<Recording | null>(null);
   const pendingSeek = useRef<number | null>(null);
   const recordings = useRef<ReadonlyArray<Recording>>([]);
@@ -59,15 +73,17 @@ export const Replay = ({ login, theme, onClose }: { login: Login; theme: ThemeId
     [player, login.token],
   );
 
-  /** Show the moment `t`: load its piece if needed and seek in it. */
+  /** Show the moment `t`, or the nearest recorded one: load its piece if needed and seek in it. */
   const seek = useCallback(
     (t: number) => {
-      const s = locate(recordings.current, t);
-      if (!s) return;
-      const at = Math.max(t, s.start);
+      const hit = pieceAt(recordings.current, t);
+      if (!hit) return;
+      const { piece, at } = hit;
+      const offset = (at - piece.start) / 1000;
       setPos(at);
-      if (segment.current?.start === s.start && player.status === "readyToPlay") player.currentTime = (at - s.start) / 1000;
-      else load(s, (at - s.start) / 1000);
+      if (segment.current?.start !== piece.start) load(piece, offset);
+      else if (pendingSeek.current !== null) pendingSeek.current = offset;
+      else player.currentTime = offset;
     },
     [load, player],
   );
@@ -102,10 +118,11 @@ export const Replay = ({ login, theme, onClose }: { login: Login; theme: ThemeId
         if (status !== "readyToPlay" || pendingSeek.current === null) return;
         player.currentTime = pendingSeek.current;
         pendingSeek.current = null;
-        if (playing) player.play();
+        if (wantPlaying.current && !scrubbing.current) player.play();
       }),
       player.addListener("timeUpdate", ({ currentTime }) => {
-        if (segment.current) setPos(segment.current.start + currentTime * 1000);
+        if (segment.current && !scrubbing.current && pendingSeek.current === null)
+          setPos(segment.current.start + currentTime * 1000);
       }),
       player.addListener("playToEnd", () => {
         const s = segment.current;
@@ -113,37 +130,77 @@ export const Replay = ({ login, theme, onClose }: { login: Login; theme: ThemeId
         if (next) {
           setPos(next.start);
           load(next, 0);
-        } else setPlaying(false);
+        } else {
+          wantPlaying.current = false;
+          setPlaying(false);
+        }
       }),
-      player.addListener("playingChange", ({ isPlaying }) => setPlaying(isPlaying)),
     ];
     return () => subs.forEach((s) => s.remove());
-  }, [player, load, playing]);
+  }, [player, load]);
 
   const togglePlay = () => {
-    if (player.playing) player.pause();
-    else player.play();
+    wantPlaying.current = !wantPlaying.current;
+    setPlaying(wantPlaying.current);
+    if (wantPlaying.current) player.play();
+    else player.pause();
   };
 
-  const from = now - range;
-  const parts = useMemo(() => slices(data, from, now, sliceCount), [data, from, now]);
+  const tl = useMemo(() => timeline(data.recordings, range), [data.recordings, range]);
+  const heats = useMemo(() => levels(data.activity, tl, sliceCount), [data.activity, tl]);
+  const gaps = gapsOf(tl);
+  const footage = useMemo(() => timeline(data.recordings, Infinity).total, [data.recordings]);
+  const options = rangeOptions(footage);
+  const selected = shownRange(range, footage);
+  const first = tl.stretches[0]?.start ?? null;
+  const last = tl.stretches.at(-1)?.end ?? null;
+  const recent = last !== null && now - last < recentMs;
+  const note = replayNote(last, recent, gaps.length > 0, now);
+
+  // Dragging measures the finger from the bar's left edge in screen coordinates. A move event's
+  // locationX is relative to whatever view is under the finger, which made the marker jump.
+  const barLeft = useRef(0);
   const barWidth = useRef(1);
-  const timeAt = (x: number) => from + Math.min(1, Math.max(0, x / barWidth.current)) * range;
-  const timeAtRef = useRef(timeAt);
-  timeAtRef.current = timeAt;
-  const seekRef = useRef(seek);
-  seekRef.current = seek;
+  const lastLoad = useRef(0);
+  const scrubRef = useRef((_pageX: number, _final: boolean) => {});
+  scrubRef.current = (pageX, final) => {
+    const t = timeAt(tl, (pageX - barLeft.current) / barWidth.current);
+    const hit = t === null ? null : pieceAt(recordings.current, t);
+    if (!hit) return;
+    setPos(hit.at);
+    const sameReady = segment.current?.start === hit.piece.start && pendingSeek.current === null;
+    if (final || sameReady || Date.now() - lastLoad.current > scrubEveryMs) {
+      lastLoad.current = Date.now();
+      seek(hit.at);
+    }
+  };
   const pan = useMemo(
     () =>
       PanResponder.create({
         onStartShouldSetPanResponder: () => true,
         onMoveShouldSetPanResponder: () => true,
-        onPanResponderGrant: (e) => seekRef.current(timeAtRef.current(e.nativeEvent.locationX)),
-        onPanResponderMove: (e) => seekRef.current(timeAtRef.current(e.nativeEvent.locationX)),
+        onPanResponderTerminationRequest: () => false,
+        onPanResponderGrant: (e) => {
+          // At the first touch the bar itself is the target (its parts ignore touches).
+          barLeft.current = e.nativeEvent.pageX - e.nativeEvent.locationX;
+          scrubbing.current = true;
+          player.pause();
+          scrubRef.current(e.nativeEvent.pageX, false);
+        },
+        onPanResponderMove: (e) => scrubRef.current(e.nativeEvent.pageX, false),
+        onPanResponderRelease: (e) => {
+          scrubRef.current(e.nativeEvent.pageX, true);
+          scrubbing.current = false;
+          if (wantPlaying.current && pendingSeek.current === null) player.play();
+        },
+        onPanResponderTerminate: () => {
+          scrubbing.current = false;
+          if (wantPlaying.current && pendingSeek.current === null) player.play();
+        },
       }),
-    [],
+    [player],
   );
-  const marker = pos !== null ? ((pos - from) / range) * 100 : null;
+  const place = pos !== null ? placeOf(tl, pos) : null;
   const lively = pos !== null ? nextLively(data.activity, pos) : null;
 
   return (
@@ -164,7 +221,7 @@ export const Replay = ({ login, theme, onClose }: { login: Login; theme: ThemeId
       </View>
 
       <View style={styles.picture}>
-        {segment.current || pos !== null ? (
+        {pos !== null ? (
           <Pressable style={StyleSheet.absoluteFill} onPress={togglePlay}>
             <VideoView ref={view} player={player} style={StyleSheet.absoluteFill} contentFit="contain" nativeControls={false} fullscreenOptions={{ enable: true, orientation: "landscape" }} />
           </Pressable>
@@ -186,7 +243,7 @@ export const Replay = ({ login, theme, onClose }: { login: Login; theme: ThemeId
       </View>
 
       <View style={styles.controls}>
-        <Pressable style={styles.btn} onPress={() => pos !== null && seek(pos - 10_000)}>
+        <Pressable style={styles.btn} onPress={() => pos !== null && seek(pos - 10_000)} accessibilityLabel="10 Sekunden zurück">
           <IconText icon="back" size={18} color="#fff" textStyle={[styles.btnText, font]}>
             10 s
           </IconText>
@@ -194,7 +251,7 @@ export const Replay = ({ login, theme, onClose }: { login: Login; theme: ThemeId
         <Pressable style={[styles.btn, styles.play, { backgroundColor: accent }]} onPress={togglePlay}>
           <Icon name={playing ? "pause" : "play"} size={22} />
         </Pressable>
-        <Pressable style={styles.btn} onPress={() => pos !== null && seek(pos + 10_000)}>
+        <Pressable style={styles.btn} onPress={() => pos !== null && seek(pos + 10_000)} accessibilityLabel="10 Sekunden vor">
           <View style={styles.liveRow}>
             <Text style={[styles.btnText, font]}>10 s</Text>
             <Icon name="forward" size={18} />
@@ -211,19 +268,37 @@ export const Replay = ({ login, theme, onClose }: { login: Login; theme: ThemeId
         </IconText>
       </Pressable>
 
-      <View style={styles.bar} onLayout={(e) => (barWidth.current = e.nativeEvent.layout.width)} {...pan.panHandlers}>
-        {parts.map((p, i) => (
-          <View key={i} pointerEvents="none" style={[styles.slice, { backgroundColor: heat(p.level, p.recorded) ?? "#2a2026" }]} />
+      <View
+        style={styles.bar}
+        hitSlop={{ top: 14, bottom: 14 }}
+        onLayout={(e) => (barWidth.current = Math.max(1, e.nativeEvent.layout.width))}
+        accessibilityLabel="Zeitstrahl"
+        {...pan.panHandlers}
+      >
+        {heats.map((level, i) => (
+          <View key={i} pointerEvents="none" style={[styles.slice, { backgroundColor: heat(level, true) ?? "#2a2026" }]} />
         ))}
-        {marker !== null && marker >= 0 && marker <= 100 && <View pointerEvents="none" style={[styles.marker, { left: `${marker}%` }]} />}
+        {gaps.map((g) => (
+          <View key={g} pointerEvents="none" style={[styles.gap, { left: `${g * 100}%` }]}>
+            {[0, 1, 2, 3, 4].map((i) => (
+              <View key={i} style={styles.gapDash} />
+            ))}
+          </View>
+        ))}
+        {pos !== null && (
+          <View pointerEvents="none" style={[styles.marker, { left: `${(place ?? 0) * 100}%` }, place === null && styles.markerOff]} />
+        )}
       </View>
-      <View style={styles.axis}>
-        <Text style={[styles.axisText, font]}>{clockText(from, now, false)}</Text>
-        <Text style={[styles.axisText, font]}>jetzt</Text>
-      </View>
+      {first !== null && last !== null && (
+        <View style={styles.axis}>
+          <Text style={[styles.axisText, font]}>{clockText(first, now, false)}</Text>
+          <Text style={[styles.axisText, font]}>{recent ? "jetzt" : clockText(last, now, false)}</Text>
+        </View>
+      )}
+      {note && <Text style={[styles.note, font]}>{note}</Text>}
       <View style={styles.ranges}>
-        {ranges.map((r) => (
-          <Pressable key={r.ms} onPress={() => setRange(r.ms)} style={[styles.range, r.ms === range && { backgroundColor: accent }]}>
+        {options.map((r) => (
+          <Pressable key={r.label} onPress={() => setRange(r.ms)} style={[styles.range, r.ms === selected && { backgroundColor: accent }]}>
             <Text style={[styles.rangeText, font]}>{r.label}</Text>
           </Pressable>
         ))}
@@ -255,6 +330,10 @@ const styles = StyleSheet.create({
   bar: { height: 46, borderRadius: 10, overflow: "hidden", flexDirection: "row", backgroundColor: "#2a2026" },
   slice: { flex: 1 },
   marker: { position: "absolute", top: 0, bottom: 0, width: 3, marginLeft: -1.5, backgroundColor: "#fff", borderRadius: 2 },
+  markerOff: { opacity: 0.45 },
+  gap: { position: "absolute", top: 0, bottom: 0, width: 4, marginLeft: -2, justifyContent: "space-between", paddingVertical: 2 },
+  gapDash: { height: 5, backgroundColor: "#140c12", borderRadius: 1 },
+  note: { color: "#fff", opacity: 0.75, fontSize: 12, textAlign: "center" },
   axis: { flexDirection: "row", justifyContent: "space-between" },
   axisText: { color: "#fff", opacity: 0.7, fontSize: 12 },
   ranges: { flexDirection: "row", gap: 6, justifyContent: "center", flexWrap: "wrap" },

@@ -11,5 +11,7 @@
       "effect/*": ["./node_modules/effect/dist/*.d.ts"]
     }
   },
-  "include": ["**/*.ts", "**/*.tsx", "../src/core/**/*.ts"]
+  "include": ["**/*.ts", "**/*.tsx", "../src/core/**/*.ts"],
+  // The core's tests run with the server's test runner, which this app doesn't install.
+  "exclude": ["node_modules", "../src/core/**/*.test.ts"]
 }

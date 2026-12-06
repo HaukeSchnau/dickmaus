@@ -133,8 +133,15 @@
   flex: 1;
   min-width: 0;
 }
-.rp-bar i[data-gap] {
-  background: repeating-linear-gradient(45deg, #2a2026 0 4px, #33282f 4px 8px);
+/* Where hours without footage were squeezed out. */
+.rp-gap {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: repeating-linear-gradient(180deg, #140c12 0 4px, transparent 4px 7px);
+  pointer-events: none;
 }
 .rp-marker {
   position: absolute;
@@ -147,11 +154,21 @@
   border-radius: 2px;
   pointer-events: none;
 }
+/* The moment playing is older than the range shown: the marker waits at the left edge. */
+.rp-marker[data-off] {
+  opacity: 0.45;
+}
 .rp-axis {
   display: flex;
   justify-content: space-between;
   font-size: 12px;
   opacity: 0.7;
+}
+.rp-note {
+  margin: 0;
+  font-size: 12px;
+  opacity: 0.75;
+  text-align: center;
 }
 .rp-ranges {
   display: flex;

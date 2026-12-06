@@ -22,11 +22,118 @@ export const fetchReplay = async (origin: string, init?: RequestInit): Promise<R
 export const recordingUrl = (origin: string, start: number, token?: string) =>
   `${origin}/api/recordings/${start}${token ? `?auth=${encodeURIComponent(token)}` : ""}`;
 
-/** The piece that holds `t`, else the next one after it (skipping a gap), else null. */
-export const locate = (recordings: ReadonlyArray<Recording>, t: number): Recording | null => {
-  for (const r of recordings) if (t < r.start + r.duration) return r;
-  return null;
+/** Pieces less than this apart play as one stretch; longer gaps are squeezed out of the timeline. */
+const joinGapMs = 5_000;
+
+/**
+ * The piece to show for moment `t`, and the moment in it. In a gap (the lid was closed), the nearer
+ * edge of the pieces around it; after the last piece, its last second.
+ */
+export const pieceAt = (
+  recordings: ReadonlyArray<Recording>,
+  t: number,
+): { readonly piece: Recording; readonly at: number } | null => {
+  let previous: Recording | null = null;
+  for (const r of recordings) {
+    if (t < r.start) {
+      const previousEnd = previous ? previous.start + previous.duration : -Infinity;
+      if (previous && r.start - previousEnd >= joinGapMs && t - previousEnd < r.start - t)
+        return { piece: previous, at: Math.max(previous.start, previousEnd - 1_000) };
+      return { piece: r, at: r.start };
+    }
+    if (t < r.start + r.duration) return { piece: r, at: t };
+    previous = r;
+  }
+  return previous
+    ? { piece: previous, at: Math.max(previous.start, previous.start + previous.duration - 1_000) }
+    : null;
 };
+
+/** A stretch of footage without a gap in it. */
+export interface Stretch {
+  readonly start: number;
+  readonly end: number;
+}
+
+/**
+ * What the timeline shows: the newest `range` of footage with the gaps between stretches squeezed
+ * out, so every point on it plays something, also hours after the lid was closed.
+ */
+export interface Timeline {
+  /** Oldest first; the first one may be cut to fit the range. */
+  readonly stretches: ReadonlyArray<Stretch>;
+  /** Footage shown, in ms. */
+  readonly total: number;
+}
+
+export const timeline = (recordings: ReadonlyArray<Recording>, range: number): Timeline => {
+  const all: Array<{ start: number; end: number }> = [];
+  for (const r of recordings) {
+    const last = all.at(-1);
+    if (last && r.start - last.end < joinGapMs) last.end = Math.max(last.end, r.start + r.duration);
+    else all.push({ start: r.start, end: r.start + r.duration });
+  }
+  const shown: Stretch[] = [];
+  let left = range;
+  for (let i = all.length - 1; i >= 0 && left > 0; i--) {
+    const s = all[i]!;
+    const start = Math.max(s.start, s.end - left);
+    shown.unshift({ start, end: s.end });
+    left -= s.end - start;
+  }
+  return { stretches: shown, total: shown.reduce((sum, s) => sum + s.end - s.start, 0) };
+};
+
+/** The moment at `fraction` (0 to 1) along the timeline, or null when nothing is recorded. */
+export const timeAt = (tl: Timeline, fraction: number): number | null => {
+  let left = Math.min(1, Math.max(0, fraction)) * tl.total;
+  for (const s of tl.stretches) {
+    if (left <= s.end - s.start) return s.start + left;
+    left -= s.end - s.start;
+  }
+  return tl.stretches.at(-1)?.end ?? null;
+};
+
+/** Where moment `t` sits along the timeline (0 to 1); in a gap, at the gap; null if it's older. */
+export const placeOf = (tl: Timeline, t: number): number | null => {
+  const first = tl.stretches[0];
+  if (!first || t < first.start || tl.total === 0) return null;
+  let before = 0;
+  for (const s of tl.stretches) {
+    if (t < s.start) return before / tl.total;
+    if (t <= s.end) return (before + t - s.start) / tl.total;
+    before += s.end - s.start;
+  }
+  return 1;
+};
+
+/** Where the squeezed-out gaps sit along the timeline (0 to 1). */
+export const gapsOf = (tl: Timeline): number[] => {
+  const out: number[] = [];
+  let before = 0;
+  for (const s of tl.stretches.slice(0, -1)) {
+    before += s.end - s.start;
+    out.push(before / tl.total);
+  }
+  return out;
+};
+
+/** The highest activity in each of `count` equal slices of the timeline. */
+export const levels = (activity: ReadonlyArray<ActivityMinute>, tl: Timeline, count: number) => {
+  const out = Array.from({ length: count }, () => 0);
+  for (const a of activity) {
+    const from = placeOf(tl, a.at) ?? (placeOf(tl, a.at + 60_000) === null ? null : 0);
+    const to = placeOf(tl, a.at + 60_000);
+    if (from === null || to === null) continue;
+    const first = Math.min(count - 1, Math.floor(from * count));
+    const last = Math.min(count - 1, Math.max(first, Math.ceil(to * count) - 1));
+    for (let i = first; i <= last; i++) out[i] = Math.max(out[i]!, a.level);
+  }
+  return out;
+};
+
+/** Up to here the station counts as recording right now: a piece is uploaded once it's over. */
+export const recentMs = 3 * 60_000;
 
 /** The piece right after `r`, if it follows within a few seconds or later (a gap is skipped). */
 export const after = (recordings: ReadonlyArray<Recording>, r: Recording): Recording | null =>
@@ -47,22 +154,6 @@ export const nextLively = (activity: ReadonlyArray<ActivityMinute>, t: number): 
     prevAt = a.at;
   }
   return null;
-};
-
-/** The highest activity in each of `count` equal slices of [from, to), and whether it was recorded. */
-export const slices = (data: ReplayData, from: number, to: number, count: number) => {
-  const width = (to - from) / count;
-  const out = Array.from({ length: count }, () => ({ level: 0, recorded: false }));
-  for (const a of data.activity) {
-    const i = Math.floor((a.at - from) / width);
-    if (i >= 0 && i < count) out[i]!.level = Math.max(out[i]!.level, a.level);
-  }
-  for (const r of data.recordings) {
-    const first = Math.max(0, Math.floor((r.start - from) / width));
-    const last = Math.min(count - 1, Math.floor((r.start + r.duration - from) / width));
-    for (let i = first; i <= last; i++) out[i]!.recorded = true;
-  }
-  return out;
 };
 
 const weekday = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
@@ -87,10 +178,35 @@ export const heat = (level: number, recorded: boolean): string | null => {
   return "#8FD19E";
 };
 
+/** The line under the timeline: since when nothing was recorded, and what the dashed lines mean. */
+export const replayNote = (
+  last: number | null,
+  recent: boolean,
+  gaps: boolean,
+  now: number,
+): string | null => {
+  const parts = [
+    last !== null && !recent ? `Letzte Aufnahme ${clockText(last, now, false)}` : null,
+    gaps ? "gestrichelt: Lücke ohne Aufnahme" : null,
+  ].filter((p): p is string => p !== null);
+  return parts.length > 0 ? parts.join(" · ") : null;
+};
+
+/** How much footage the timeline shows. */
 export const ranges = [
   { label: "15 Min", ms: 15 * 60_000 },
   { label: "1 Std", ms: 3_600_000 },
   { label: "6 Std", ms: 6 * 3_600_000 },
   { label: "24 Std", ms: 24 * 3_600_000 },
-  { label: "3 Tage", ms: 72 * 3_600_000 },
 ] as const;
+
+export const defaultRange = 3_600_000;
+
+/** The ranges worth offering for `total` ms of footage: the shorter ones, then "Alles". */
+export const rangeOptions = (total: number): ReadonlyArray<{ label: string; ms: number }> => [
+  ...ranges.filter((r) => r.ms < total),
+  { label: "Alles", ms: Infinity },
+];
+
+/** The range option that `range` amounts to with `total` ms of footage. */
+export const shownRange = (range: number, total: number) => (range >= total ? Infinity : range);
