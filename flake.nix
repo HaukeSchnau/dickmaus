@@ -12,7 +12,12 @@
   outputs =
     { nixpkgs, projects-sdk, ... }:
     let
-      toolchain = pkgs: import ./nix/toolchain.nix { inherit pkgs; sdk = projects-sdk; };
+      toolchain =
+        pkgs:
+        import ./nix/toolchain.nix {
+          inherit pkgs;
+          sdk = projects-sdk;
+        };
 
       # The server's source. mobile/ is its own app with its own dependencies, so it never
       # reaches this build or its pnpm hash.
@@ -114,10 +119,13 @@
           server = mkServer nixpkgs.legacyPackages.${system};
         }
       ) project.packages;
-      devShells = nixpkgs.lib.mapAttrs (system: _: {
-        ci = nixpkgs.legacyPackages.${system}.mkShellNoCC {
-          packages = builtins.attrValues (toolchain nixpkgs.legacyPackages.${system});
-        };
-      }) project.packages;
+      # The release's systems, and the Mac's, where the phone app's TestFlight builds run.
+      devShells =
+        nixpkgs.lib.genAttrs ((builtins.attrNames project.packages) ++ [ "aarch64-darwin" ])
+          (system: {
+            ci = nixpkgs.legacyPackages.${system}.mkShellNoCC {
+              packages = builtins.attrValues (toolchain nixpkgs.legacyPackages.${system});
+            };
+          });
     };
 }

@@ -51,6 +51,9 @@ const config: ExpoConfig = {
   slug: "dickmaus",
   owner: "haukeschnau",
   version,
+  // Without it Expo adds web wherever react-dom resolves, as from the server's install at the repository
+  // root, and the runtime version (fingerprint.config.js) would depend on what else a checkout installed.
+  platforms: ["ios", "android"],
   scheme: "dickmaus",
   // Portrait in the app; the fullscreen picture locks to landscape (expo-screen-orientation).
   orientation: "default",
