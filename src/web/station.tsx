@@ -1,12 +1,14 @@
 /**
  * The MacBook's screen. Most of the time a calm picture of Gypsy's blanket; when you talk it says
  * who; when you turn your camera on, your face fills the screen; in the dark it glows warm so the
- * camera still sees a little.
+ * camera still sees a little. While someone watches, an "Auf Sendung" light at the top says who,
+ * so whoever is at home knows.
  */
 import { Effect, Layer, ManagedRuntime } from "effect";
 import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 
+import { nameList, verb, watchingLine } from "../core/Copy.ts";
 import { SignalLive } from "../core/Signal.ts";
 import { Station, StationLive, StationMediaTag } from "../core/Station.ts";
 import { me, socketUrl } from "./api.ts";
@@ -20,6 +22,9 @@ import { openStationMedia } from "./stationMedia.ts";
 import { useNow, useSubscriptionRef } from "./useRef.ts";
 
 const two = (n: number) => String(n).padStart(2, "0");
+
+/** Whether the page may reload itself now: connected, and nobody watching. */
+let mayReload = false;
 
 const Screen = ({ station, preview }: { station: Station["Service"]; preview: MediaStream }) => {
   const state = useSubscriptionRef(station.state);
@@ -35,7 +40,11 @@ const Screen = ({ station, preview }: { station: Station["Service"]; preview: Me
   const time = new Date(now);
   const playing = state.playing;
   const faces = state.faces;
-  const watchers = [...new Set(state.watchers)];
+  const watching = watchingLine(state.watchers);
+  const talkers = state.talkers;
+  useEffect(() => {
+    mayReload = state.link === "open" && state.watchers.length === 0;
+  }, [state.link, state.watchers.length]);
 
   return (
     <div
@@ -63,10 +72,10 @@ const Screen = ({ station, preview }: { station: Station["Service"]; preview: Me
           <div className="st-clock">
             {two(time.getHours())}:{two(time.getMinutes())}
           </div>
-          {state.talkers.length > 0 ? (
+          {talkers.length > 0 ? (
             <div className="st-talk">
               <Icon name="sound" size={64} className="st-wave" />
-              <b>{state.talkers.join(" & ")}</b> spricht mit dir, Snabbel!
+              <b>{nameList(talkers)}</b> {verb(talkers, "spricht", "sprechen")} mit dir, Snabbel!
             </div>
           ) : playing ? (
             <div className="st-talk">
@@ -81,11 +90,22 @@ const Screen = ({ station, preview }: { station: Station["Service"]; preview: Me
         </div>
       )}
 
-      {faces.length > 0 && state.talkers.length > 0 && (
-        <div className="st-banner">
-          <Icon name="sound" size={34} /> {state.talkers.join(" & ")} spricht mit dir
-        </div>
-      )}
+      <div className="st-top">
+        {watching && (
+          <div className="st-onair" key={watching}>
+            <span className="st-onair-lamp">Auf Sendung</span>
+            <span className="st-onair-who">
+              <Icon name="eye" size={40} /> {watching}
+            </span>
+          </div>
+        )}
+        {faces.length > 0 && talkers.length > 0 && (
+          <div className="st-banner">
+            <Icon name="sound" size={34} /> {nameList(talkers)}{" "}
+            {verb(talkers, "spricht", "sprechen")} mit dir
+          </div>
+        )}
+      </div>
 
       <footer className="st-skirt">
         <div className="st-gypsy" dangerouslySetInnerHTML={{ __html: gypsy }} />
@@ -93,11 +113,7 @@ const Screen = ({ station, preview }: { station: Station["Service"]; preview: Me
 
       <aside className="st-meta">
         <span className={`st-dot ${state.link}`} />
-        {state.link === "open"
-          ? watchers.length > 0
-            ? `${watchers.join(", ")} schaut zu`
-            : "auf Sendung"
-          : "keine Verbindung"}
+        {state.link === "open" ? "verbunden" : "keine Verbindung"}
         {state.status && (
           <>
             {" · "}
@@ -185,7 +201,7 @@ const Root = () => {
 
 // Reload once an hour while nobody watches, so a long-running page stays fresh.
 setInterval(() => {
-  if (document.querySelector(".st-meta")?.textContent?.includes("auf Sendung")) location.reload();
+  if (mayReload) location.reload();
 }, 3_600_000);
 
 addHeadLinks(false);

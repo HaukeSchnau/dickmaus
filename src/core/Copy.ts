@@ -97,10 +97,29 @@ export const offlineLine = (state: ViewerState, theme: ThemeId): string => {
   return theme === "glotze" ? "EINEN MOMENT BITTE" : "Verbinde mit Zuhause …";
 };
 
-/** "Anna schaut auch zu", "Anna spricht gerade". */
+/** "Haui", "Haui und Janelle", "Haui, Janelle und Oma": each name once. */
+export const nameList = (list: ReadonlyArray<string>): string => {
+  const unique = [...new Set(list)];
+  return unique.length <= 1
+    ? (unique[0] ?? "")
+    : `${unique.slice(0, -1).join(", ")} und ${unique.at(-1)}`;
+};
+
+/** The verb for one person or several: "schaut" or "schauen". */
+export const verb = (list: ReadonlyArray<string>, one: string, more: string) =>
+  new Set(list).size > 1 ? more : one;
+
+/** On the MacBook's screen: "Haui schaut zu", "Haui und Janelle schauen zu". */
+export const watchingLine = (watchers: ReadonlyArray<string>): string | null =>
+  watchers.length > 0 ? `${nameList(watchers)} ${verb(watchers, "schaut", "schauen")} zu` : null;
+
+/** "Anna schaut auch zu", "Anna und Ben sprechen gerade mit ihr". */
 export const companyLine = (state: ViewerState): string | null => {
-  if (state.talkers.length > 0) return `${state.talkers.join(" & ")} spricht gerade mit ihr`;
+  const talkers = state.talkers;
+  if (talkers.length > 0)
+    return `${nameList(talkers)} ${verb(talkers, "spricht", "sprechen")} gerade mit ihr`;
   const others = state.watchers.filter((name) => name !== state.me?.name);
-  const unique = [...new Set(others)];
-  return unique.length > 0 ? `${unique.join(" & ")} schaut auch zu` : null;
+  return others.length > 0
+    ? `${nameList(others)} ${verb(others, "schaut", "schauen")} auch zu`
+    : null;
 };

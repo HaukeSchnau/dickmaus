@@ -136,11 +136,80 @@ body {
   padding: 0.6vh 2vh 1vh;
   border-radius: 99px;
 }
-.st-banner {
+/* Top centre: the "Auf Sendung" light while someone watches, and who talks while a face shows. */
+.st-top {
   position: absolute;
-  top: 3vh;
+  top: 2.5vh;
   left: 50%;
   transform: translateX(-50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.5vh;
+  z-index: 5;
+  pointer-events: none;
+}
+.st-onair {
+  display: flex;
+  align-items: center;
+  gap: 2.2vh;
+  padding: 1.1vh 3.4vh 1.1vh 1.2vh;
+  border-radius: 99px;
+  background: rgba(26, 10, 22, 0.78);
+  box-shadow:
+    0 0 0 0.35vh rgba(244, 137, 185, 0.45),
+    0 1.2vh 4vh rgba(232, 64, 138, 0.35);
+  white-space: nowrap;
+  /* Slides in when someone starts watching, so it catches the eye. */
+  animation: st-onair-in 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) both;
+}
+.st-onair-lamp {
+  font:
+    700 2.4vh/1 Jost,
+    sans-serif;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: #fff;
+  background: #e8408a;
+  padding: 1.1vh 1.8vh 1.1vh 2vh;
+  border-radius: 99px;
+  box-shadow:
+    0 0 2.8vh #e8408a,
+    inset 0 0 1.2vh rgba(255, 255, 255, 0.35);
+  animation: st-lamp 2.6s ease-in-out infinite;
+}
+.st-onair-who {
+  display: flex;
+  align-items: center;
+  gap: 1.4vh;
+  font:
+    600 5vh/1 Caveat,
+    cursive;
+  color: #fff8fb;
+}
+.st-onair-who svg {
+  width: 4.2vh;
+  height: 4.2vh;
+  color: #f489b9;
+}
+@keyframes st-onair-in {
+  from {
+    transform: translateY(-180%);
+    opacity: 0;
+  }
+}
+@keyframes st-lamp {
+  50% {
+    box-shadow:
+      0 0 1.2vh #e8408a,
+      inset 0 0 1.2vh rgba(255, 255, 255, 0.2);
+    filter: brightness(0.88);
+  }
+}
+.st-banner {
+  display: flex;
+  align-items: center;
+  gap: 1.2vh;
   font:
     600 4.5vh/1 Caveat,
     cursive;
