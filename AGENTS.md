@@ -65,9 +65,11 @@ to this repository, which is public. Keep personal names, photos and secrets out
 
 ## Releases
 
-Push `main`. Calder (`.calder/ci.ts`) builds the flake's checks, the release and `vp check` /
-`vp test run`, then promotes the release to every host that runs it. `calder gen` rewrites
-`.calder/flake.ts` after flake outputs are added or renamed.
+Push `main`. Calder (`.calder/ci.ts`) builds the flake's checks, the release, `vp check` /
+`vp test run` and the phone app's type check, then promotes the release to every host that runs it.
+Then the phone app's JavaScript goes over the air, and its store builds run when its native code
+changed (`mobile/README.md`, Releases). `calder gen` rewrites `.calder/flake.ts` after flake outputs
+are added or renamed.
 
 ## Dependencies
 
@@ -85,5 +87,7 @@ and put the hash it prints into `pnpmDeps.hash`. CI fails with the same `got:` l
 
 `mobile/` is the Expo app for iPhone and Android, shipped through TestFlight and Play's internal
 testing. It has its own dependencies and lockfile and imports `src/core/` directly.
-`mobile/README.md` covers developing it, how it shares the core, and shipping a build
-(`mobile/scripts/ship-ios.sh`, `mobile/scripts/ship-android.sh`).
+`mobile/README.md` covers developing it, how it shares the core, and its releases: over-the-air
+updates through EAS Update for JavaScript, and TestFlight and Play internal builds from Calder when
+the native code changes. A change to `src/core` or `mobile/src` reaches phones as an update; one that
+needs a new native module, permission or config plugin waits for the store builds of its push.

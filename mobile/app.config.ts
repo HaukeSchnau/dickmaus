@@ -13,9 +13,12 @@ const host = "dickmaus.schnau.dev";
 
 const blush = "#F1EBF8";
 
-// The store builds (scripts/ship-*.sh) stamp a fresh build number into every upload, as Calder's
-// Expo release steps do: IOS_BUILD_NUMBER is the UTC minute as YYYYMMDDHHMM, ANDROID_VERSION_CODE
-// the minutes since 1970. The marketing version is package.json's `version`; raise it by hand.
+/** Expo project @haukeschnau/dickmaus, whose EAS Update serves the over-the-air updates. */
+const easProject = "4bd574b2-530d-4fa5-a5aa-220ff9ce3a70";
+
+// Calder's store builds (.calder/ci.ts) stamp a fresh build number into every upload:
+// IOS_BUILD_NUMBER is the UTC minute as YYYYMMDDHHMM, ANDROID_VERSION_CODE the minutes since 1970.
+// The marketing version is package.json's `version`; raise it by hand.
 const { IOS_BUILD_NUMBER, ANDROID_VERSION_CODE } = process.env;
 
 const microphone = "Damit Gypsy dich hören kann, wenn du mit ihr sprichst.";
@@ -46,6 +49,7 @@ const fontFamilies = [...new Set(fontFaces.map((face) => face.family))];
 const config: ExpoConfig = {
   name: "Dickmaus TV",
   slug: "dickmaus",
+  owner: "haukeschnau",
   version,
   scheme: "dickmaus",
   // Portrait in the app; the fullscreen picture locks to landscape (expo-screen-orientation).
@@ -53,11 +57,21 @@ const config: ExpoConfig = {
   userInterfaceStyle: "light",
   icon: "./assets/icon.png",
   backgroundColor: blush,
+  // Expo's fingerprint of the native app (fingerprint.config.js): a build takes only the updates
+  // published for its own, so JavaScript never meets native code it doesn't expect.
+  runtimeVersion: { policy: "fingerprint" },
+  // A release build asks for an update at launch without waiting for it, and starts the one it
+  // downloaded at the next launch.
+  updates: {
+    url: `https://u.expo.dev/${easProject}`,
+    requestHeaders: { "expo-channel-name": "production" },
+  },
+  extra: { eas: { projectId: easProject } },
   ios: {
     bundleIdentifier: identity,
     // Urbs UG, which owns the App Store account.
     appleTeamId: "2243J9RD68",
-    buildNumber: IOS_BUILD_NUMBER ?? "1",
+    buildNumber: IOS_BUILD_NUMBER || "1",
     supportsTablet: false,
     // WebRTC's DTLS-SRTP and HTTPS only: no non-exempt encryption, so no export-compliance question
     // blocks TestFlight.
