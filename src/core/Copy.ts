@@ -46,7 +46,8 @@ const moodLines: Record<ThemeId, Record<Mood, string>> = {
 };
 
 export const moodLine = (theme: ThemeId, status: StationStatus | null, now: number): string => {
-  if (!status) return theme === "glotze" ? "WARTE AUF SIGNAL" : "Mal gucken, was sie macht …";
+  if (!status)
+    return theme === "glotze" ? "WARTE AUF SIGNAL" : "Mal gucken, was sie gerade macht …";
   if (!status.camera)
     return theme === "glotze"
       ? "NUR TON: SIE HOERT EUCH"
