@@ -1,1 +1,8 @@
-{ pkgs, sdk }: import "${sdk}/lib/toolchain.nix" { inherit pkgs; } // { inherit (pkgs) bun; }
+{ pkgs, sdk }:
+import "${sdk}/lib/toolchain.nix" {
+  inherit pkgs;
+  root = ../.;
+}
+// {
+  inherit (pkgs) bun;
+}
