@@ -1,6 +1,6 @@
 inputs:
   projectSdk:
-    url: github:HaukeSchnau/projects-sdk/v0.4.0
+    url: github:HaukeSchnau/projects-sdk/v0.5.0
     flake: false
   nixpkgs:
     url: github:NixOS/nixpkgs/c555305170f8bdcc9d420912c04cdf3d6d61d08c
