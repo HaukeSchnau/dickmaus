@@ -48,7 +48,7 @@
           bunDeps = fetchBunDeps {
             pname = "dickmaus";
             inherit src version;
-            # Every platform's optional dependencies, so every system shares this hash.
+            # Every platform's optional dependencies. Get the hash on Linux (AGENTS.md, "Dependencies").
             os = "*";
             cpu = "*";
             hash = "sha256-sdxIfVgBVe8PbWUDq2wx0Mc+3ABn/UuhRzVHSj73lPI=";
