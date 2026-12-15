@@ -35,7 +35,7 @@ directory, STUN only without it), so TURN can be added without an app update.
 
 - `devenv tasks run dickmaus:check` runs the gate: `vp check` (format, lint, types) and `vp test run`.
 - `devenv up` (or `project dev up` in managed development) runs the server with `bun --hot`.
-- `pnpm run build` bundles into `dist/` as the release does; `pnpm run start` serves that.
+- `bun run build` bundles into `dist/` as the release does; `bun run start` serves that.
 
 ## What the release expects
 
@@ -73,14 +73,15 @@ are added or renamed.
 
 ## Dependencies
 
-After a change to `package.json` or `pnpm-lock.yaml`, the hash of `fetchPnpmDeps` in `flake.nix`
-changes too. Run `pnpm install`, then on Linux
+After a change to `package.json` or `bun.lock`, the hash of `fetchBunDeps` in `flake.nix`
+changes too. Run `bun install`, then
 
 ```sh
 nix build .#server 2>&1 | grep 'got:'
 ```
 
-and put the hash it prints into `pnpmDeps.hash`. CI fails with the same `got:` line otherwise.
+and put the hash it prints into `bunDeps.hash`. It holds every platform's packages, so one hash
+serves every system. CI fails with the same `got:` line otherwise.
 `mobile/` is outside the server's source, so its dependencies never change this hash.
 
 ## The phone app

@@ -12,17 +12,22 @@
   tasks = {
     "dickmaus:dependencies" = {
       before = [ "devenv:enterShell" ];
-      exec = "pnpm install --frozen-lockfile";
+      # Bun keeps a pnpm install's node_modules/.pnpm layout and symlinks, so a checkout that pnpm installed starts over.
+      exec = ''
+        if [ -d node_modules/.pnpm ]; then rm -rf node_modules; fi
+        bun install --frozen-lockfile
+      '';
+      # Bun writes no install marker, so a bin it links stands in: deleting node_modules invalidates setup.
       execIfModified = [
         "package.json"
-        "pnpm-lock.yaml"
-        "pnpm-workspace.yaml"
-        "node_modules/.modules.yaml"
+        "bun.lock"
+        "bunfig.toml"
+        "node_modules/.bin/vp"
       ];
     };
     "dickmaus:check" = {
       after = [ "dickmaus:dependencies" ];
-      exec = "pnpm run check && pnpm run test";
+      exec = "bun run check && bun run test";
     };
   };
 
