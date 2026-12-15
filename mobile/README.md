@@ -67,6 +67,10 @@ bun run start             # Metro for a debug build that is already installed
 bun run typecheck
 ```
 
+A checkout that pnpm installed starts over once: Bun installs over pnpm's `node_modules/.pnpm`
+without replacing its links, so run `rm -rf node_modules` in `mobile/` before the first
+`bun install`.
+
 A native change (a package with native code, a permission, a plugin option in `app.config.ts`)
 needs a new build; everything else reloads from Metro. There is no expo-dev-client: expo-dev-launcher
 58.1.0 calls an iOS 27.1 SDK API (`axisBehavior`) that Xcode 27.0 lacks, so Release archives failed.
