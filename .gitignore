@@ -1,7 +1,6 @@
 node_modules/
 .devenv/
 .devenv.flake.nix
-.pnpm-store/
 dist/
 result
 result-*

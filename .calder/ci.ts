@@ -1,16 +1,16 @@
 import { Calder, Files, On, Step, Task, cmd } from "@calder-ci/core";
-import { Expo, Pnpm, Project, Vp } from "@calder-ci/std";
+import { Bun, Expo, Project, Vp } from "@calder-ci/std";
 import { Schema } from "effect";
 import { flake } from "./flake.ts";
 
 const shell = flake.devShells.ci;
 
 /** The server's checks: `vp check` and `vp test run`, which cover the shared core in src/core too. */
-const checks = Vp.tasks({ shell, setup: Pnpm.install({ shell }) });
+const checks = Vp.tasks({ shell, setup: Bun.install({ shell }) });
 
 /** The phone app in mobile/, with its own lockfile apart from the server's. */
 const app = { dir: "mobile", shell, ownLockfile: true } as const;
-const install = Pnpm.install({ shell, dir: "mobile", name: "install-mobile" });
+const install = Bun.install({ shell, dir: "mobile", name: "install-mobile" });
 
 /**
  * The phone app's type check, which reads the shared core as well. It gates the app's releases, not
@@ -20,7 +20,7 @@ const typecheck = Task.make("typecheck-mobile", {
   shell,
   setup: install,
   inputs: Files.of("mobile", "src/core"),
-  run: cmd`pnpm --dir mobile typecheck`,
+  run: cmd`bun run --cwd mobile typecheck`,
 });
 
 const gate = [...checks, typecheck];
@@ -36,7 +36,7 @@ const android = Expo.runtimeVersion("android", { ...app, setup: install });
 /** Exported on the tower, x86_64 Linux, where React Native's hermesc runs. */
 const update = Expo.exportUpdate({
   ...app,
-  setup: Pnpm.install({
+  setup: Bun.install({
     shell,
     dir: "mobile",
     platform: "x86_64-linux",
@@ -54,6 +54,7 @@ const appStoreConnect = {
 
 /** On the Mac agent, the only one with Xcode. The internal group gets every build without review. */
 const testflight = Expo.testflight({
+  packageManager: "bun",
   ...app,
   runtime: ios,
   appId: "6843350823",
@@ -63,6 +64,7 @@ const testflight = Expo.testflight({
 
 /** On the tower, which has the Android SDK, a JDK and gplay. */
 const play = Expo.playInternal({
+  packageManager: "bun",
   ...app,
   runtime: android,
   keystore: "play-upload-keystore",

@@ -12,9 +12,11 @@ WebRTC, so it builds with prebuild (`expo run:ios`, `expo run:android`), never i
 
 ## Layout
 
-`mobile/` is its own pnpm workspace with its own lockfile, apart from the server's at the
+`mobile/` is its own Bun project with its own lockfile, apart from the server's at the
 repository root: the root's tsconfig, `vp check` and flake leave it out, and its dependencies never
-reach the server's build. Use the pnpm that `package.json` names (`corepack pnpm`, or the dev shell's).
+reach the server's build. Metro, CocoaPods and Gradle see only this directory's node_modules. Use
+the dev shell's Bun; Expo CLI and Metro run on its real Node. `trustedDependencies` is empty, so eas-cli's
+optional DTrace probes (dtrace-provider) and protobufjs's postinstall notice stay blocked.
 
 ```
 index.ts            registers react-native-webrtc's globals, then the app
@@ -24,7 +26,7 @@ app.config.ts       everything native: ids, permissions, plugins, icons, updates
 fingerprint.config.js  what counts as native code: the runtime version updates and store builds key on
 metro.config.js     lets the app import ../src/core with one copy of every package
 scripts/            render-icons.mjs
-assets/             icons and splash, rendered by `pnpm icons`
+assets/             icons and splash, rendered by `bun run icons`
 ```
 
 `ios/` and `android/` are generated (`expo prebuild`) and ignored; change `app.config.ts` or a
@@ -58,12 +60,16 @@ core's modules with exactly one copy each of effect 4.2.0, react 19.3.0 and reac
 
 ```sh
 cd mobile
-corepack pnpm install
-corepack pnpm exec expo run:ios          # debug build on a simulator or a cabled iPhone, with Metro
-corepack pnpm exec expo run:android
-corepack pnpm start                      # Metro for a debug build that is already installed
-corepack pnpm typecheck
+bun install
+bun expo run:ios          # debug build on a simulator or a cabled iPhone, with Metro
+bun expo run:android
+bun run start             # Metro for a debug build that is already installed
+bun run typecheck
 ```
+
+A checkout that pnpm installed starts over once: Bun installs over pnpm's `node_modules/.pnpm`
+without replacing its links, so run `rm -rf node_modules` in `mobile/` before the first
+`bun install`.
 
 A native change (a package with native code, a permission, a plugin option in `app.config.ts`)
 needs a new build; everything else reloads from Metro. There is no expo-dev-client: expo-dev-launcher
@@ -131,7 +137,7 @@ Play Console → Test and release → App integrity) and of the upload certifica
 ## Releases
 
 Every push to `main` releases itself through Calder (`../.calder/ci.ts`) once the checks pass
-(`vp check`, `vp test run` and this app's `pnpm typecheck`):
+(`vp check`, `vp test run` and this app's `bun run typecheck`):
 
 - **JavaScript and assets** go over the air to every installed build with the same runtime version:
   `ota-export` exports both platforms on the tower, and `ota-production` publishes the export to

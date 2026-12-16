@@ -4,7 +4,7 @@
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     projects-sdk = {
-      url = "github:HaukeSchnau/projects-sdk/v0.5.0";
+      url = "github:HaukeSchnau/projects-sdk/v0.8.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
   };
@@ -20,7 +20,7 @@
         };
 
       # The server's source. mobile/ is its own app with its own dependencies, so it never
-      # reaches this build or its pnpm hash.
+      # reaches this build or its dependencies' hash.
       src = projects-sdk.lib.projectSource {
         root = ./.;
         exclude = [
@@ -36,34 +36,29 @@
       mkServer =
         pkgs:
         let
-          inherit (toolchain pkgs) nodejs pnpm;
+          inherit (toolchain pkgs) bun;
           version = "0.1.0";
+          fetchBunDeps = pkgs.callPackage "${projects-sdk}/lib/fetch-bun-deps.nix" { };
         in
         pkgs.stdenvNoCC.mkDerivation {
           pname = "dickmaus";
           inherit src version;
 
           # Update after every change to the dependencies (AGENTS.md, "Dependencies").
-          pnpmDeps = pkgs.fetchPnpmDeps {
-            pname = "dickmaus-pnpm-dependencies";
-            inherit pnpm src version;
-            fetcherVersion = 4;
-            hash = "sha256-HNLkXYYbANNuBYOLD1XSX9AM3hK49vZTgkaizqHVDWk=";
+          bunDeps = fetchBunDeps {
+            pname = "dickmaus";
+            inherit src version;
+            # Every platform's optional dependencies, so every system shares this hash.
+            os = "*";
+            cpu = "*";
+            hash = "sha256-zJ4g+M5boifEhH6BmZDyodP3m1pollWMFcb/I2+C70g=";
           };
+          bunInstallFlags = [ "--production" ];
 
-          nativeBuildInputs = [
-            nodejs
-            pkgs.bun
-            pkgs.pnpmConfigHook
-            pnpm
-          ];
-
-          env.pnpm_config_trust_lockfile = "true";
+          nativeBuildInputs = [ (pkgs.callPackage "${projects-sdk}/lib/bun-config-hook.nix" { }) ];
 
           buildPhase = ''
             runHook preBuild
-            export HOME="$TMPDIR/home"
-            mkdir -p "$HOME"
             # Without it the page gets React's development build.
             export NODE_ENV=production
             bun build src/main.ts --target=bun --outdir=dist --minify
@@ -89,12 +84,13 @@
           name = "dickmaus-serve";
           # ffmpeg remuxes the station's recordings so phones can seek in them.
           runtimeInputs = [
-            pkgs.bun
+            (toolchain pkgs).bun
             pkgs.ffmpeg-headless
           ];
+          # Bun would otherwise read a bunfig.toml and .env in the directory it runs in.
           text = ''
             cd ${server}/lib
-            exec bun main.js
+            exec bun --config=/dev/null --no-env-file main.js
           '';
         };
 

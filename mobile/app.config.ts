@@ -2,7 +2,7 @@ import type { ExpoConfig } from "expo/config";
 
 import { version } from "./package.json";
 
-// Expo's TypeScript setup would install packages on every start; `pnpm typecheck` checks the types.
+// Expo's TypeScript setup would install packages on every start; `bun run typecheck` checks the types.
 process.env.EXPO_NO_TYPESCRIPT_SETUP = "1";
 
 /** iOS bundle id and Android package. App Store Connect app 6843350823, team 2243J9RD68. */

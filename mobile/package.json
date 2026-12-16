@@ -39,5 +39,5 @@
     "eas-cli": "27.11.0",
     "typescript": "^7.0.2"
   },
-  "packageManager": "pnpm@12.9.0"
+  "trustedDependencies": []
 }

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // Renders the app icons from Gypsy's head (the drawing the Advent calendar uses, without its
 // Christmas hat) into assets/: the iOS icon on the pink gradient, Android's adaptive layers and the
-// splash image. Needs resvg (`nix shell nixpkgs#resvg`, or set RESVG). Run `pnpm icons`.
+// splash image. Needs resvg (`nix shell nixpkgs#resvg`, or set RESVG). Run `bun run icons`.
 import { execFileSync } from "node:child_process";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";

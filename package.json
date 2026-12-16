@@ -22,10 +22,10 @@
     "@types/react-dom": "^19.3.0",
     "tsrs": "7.1.0-beta.tsrs4",
     "typescript": "^7.0.2",
-    "vite-plus": "catalog:"
+    "vite-plus": "1.8.0"
   },
-  "engines": {
-    "node": ">=26"
+  "overrides": {
+    "vite@*": "npm:@voidzero-dev/vite-plus-core@8.3.8001"
   },
-  "packageManager": "pnpm@12.9.0"
+  "trustedDependencies": []
 }
