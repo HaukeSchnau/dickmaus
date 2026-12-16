@@ -74,14 +74,14 @@ are added or renamed.
 ## Dependencies
 
 After a change to `package.json` or `bun.lock`, the hash of `fetchBunDeps` in `flake.nix`
-changes too. Run `bun install`, then on Linux
+changes too. Run `bun install`, then
 
 ```sh
 nix build .#server 2>&1 | grep 'got:'
 ```
 
-and put the hash it prints into `bunDeps.hash`. It holds every platform's packages, but macOS
-fetches another set and prints another hash. CI fails with the same `got:` line otherwise.
+and put the hash it prints into `bunDeps.hash`. It holds every platform's packages, so one hash
+serves every system. CI fails with the same `got:` line otherwise.
 `mobile/` is outside the server's source, so its dependencies never change this hash.
 
 ## The phone app
