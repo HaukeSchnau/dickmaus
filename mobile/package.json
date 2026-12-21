@@ -7,8 +7,8 @@
     "start": "expo start",
     "ios": "expo run:ios",
     "android": "expo run:android",
-    "typecheck": "tsc --noEmit",
-    "icons": "node scripts/render-icons.mjs"
+    "typecheck": "tsrs --noEmit",
+    "icons": "bun scripts/render-icons.mjs"
   },
   "dependencies": {
     "@config-plugins/react-native-webrtc": "15.0.2",
@@ -37,7 +37,7 @@
   "devDependencies": {
     "@types/react": "^19.3.3",
     "eas-cli": "27.11.0",
-    "typescript": "^7.0.2"
+    "tsrs": "7.1.0-beta.tsrs4"
   },
   "trustedDependencies": []
 }
