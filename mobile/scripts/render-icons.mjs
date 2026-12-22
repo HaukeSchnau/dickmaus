@@ -1,4 +1,4 @@
-#!/usr/bin/env node
+#!/usr/bin/env bun
 // Renders the app icons from Gypsy's head (the drawing the Advent calendar uses, without its
 // Christmas hat) into assets/: the iOS icon on the pink gradient, Android's adaptive layers and the
 // splash image. Needs resvg (`nix shell nixpkgs#resvg`, or set RESVG). Run `bun run icons`.

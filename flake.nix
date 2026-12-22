@@ -51,7 +51,7 @@
             # Every platform's optional dependencies, so every system shares this hash.
             os = "*";
             cpu = "*";
-            hash = "sha256-zJ4g+M5boifEhH6BmZDyodP3m1pollWMFcb/I2+C70g=";
+            hash = "sha256-VjxWGnJ5Gq9AdlVdHRDgjMeKCAUs91mj00zym1f6RAE=";
           };
           bunInstallFlags = [ "--production" ];
 
