@@ -37,7 +37,7 @@
   "devDependencies": {
     "@types/react": "^19.3.3",
     "eas-cli": "27.11.0",
-    "tsrs": "7.1.0-beta.tsrs4"
+    "tsrs": "7.1.0"
   },
   "trustedDependencies": []
 }
